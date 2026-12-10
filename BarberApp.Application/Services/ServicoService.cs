@@ -21,4 +21,15 @@ public class ServicoService
         await _repository.AdicionarAsync(servico);
         return servico;
     }
+
+    public async Task<Servico?> AlterarPrecoAsync(Guid id, decimal preco)
+    {
+        var servico = await _repository.ObterPorIdAsync(id);
+        if (servico is null)
+            return null;
+
+        servico.Atualizar(servico.Nome, preco, servico.DuracaoMinuto, servico.Descricao);
+        await _repository.AtualizarPrecoAsync(servico);
+        return servico;
+    }
 }

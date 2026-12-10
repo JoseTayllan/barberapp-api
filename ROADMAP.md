@@ -1,5 +1,14 @@
 # Roadmap — BarberApp API
 
+## Atualização de 29/10/2026 — edição de preço em revisão
+
+- [x] Especificar `PATCH /api/Servicos/{id}/preco`, somente Admin e somente preço, com RED de 17 falhas/5 aprovados em 22 testes.
+- [x] Após aprovação humana, implementar sem alterar os 22 testes aprovados. Preservar GET/POST e preços combinados/legados das reservas.
+- [x] Verificar PostgreSQL isolado com teste complementar de service/repositório; suíte WSL com 272 aprovados, zero falhas/ignorados; build sem erros/avisos; formatação focada aprovada.
+- [ ] Revisar diff final e executar a nova rota pelo Swagger após recompilar/reiniciar a API. Commit/push ficam com o mantenedor.
+
+Nenhuma migration ou operação no banco Windows. Não há controle de versão para preços concorrentes nem teste da corrida entre edição e criação de reserva. Não encerrar pendências de checkout, revogação remota, pagamentos reais ou frontend por causa deste incremento. Contrato em `docs/api/servicos-preco.md`; estudo 18 atualizado com RED/GREEN, exemplos e exercícios.
+
 Este documento organiza a evolução do backend até um MVP seguro, testado, utilizável pelo frontend e preparado para deploy. Ele deve ser atualizado sempre que prioridade, escopo ou estado de uma etapa mudar.
 
 O roadmap não substitui o `CODEX.md`: o `CODEX.md` define como trabalhamos; este arquivo define o que ainda construiremos.

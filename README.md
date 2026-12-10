@@ -272,6 +272,9 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 |---|---|---|---|
 | `GET` | `/api/servicos` | Público | Lista serviços ativos |
 | `POST` | `/api/servicos` | Admin | Cadastra novo serviço |
+| `PATCH` | `/api/servicos/{id}/preco` | Admin | Altera somente o preço, preservando valores combinados das reservas anteriores |
+
+**Body PATCH:** `{ "preco": 50.99 }`. Exige API key válida e JWT de Admin; retorna `200` com `ServicoResponse`, `400` para valor/body inválido e `404` para serviço inexistente. Aceita preço positivo com até duas casas decimais, máximo `99999999.99`, sem arredondar frações de centavo. Nome, descrição, duração e situação ativa não são editados por essa rota. Veja o [contrato e procedimento de validação](docs/api/servicos-preco.md).
 
 **Body POST:**
 ```json

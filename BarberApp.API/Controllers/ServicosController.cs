@@ -40,4 +40,21 @@ public class ServicosController : ControllerBase
 
         return CreatedAtAction(nameof(Listar), response);
     }
+
+    [HttpPatch("{id:guid}/preco")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AlterarPreco(Guid id, [FromBody] AlterarPrecoServicoRequest request)
+    {
+        var servico = await _service.AlterarPrecoAsync(id, request.Preco);
+        if (servico is null)
+            return NotFound(new { mensagem = "Serviço não encontrado." });
+
+        return Ok(new ServicoResponse(servico.Id, servico.Nome, servico.Descricao,
+            servico.Preco, servico.DuracaoMinuto));
+    }
 }

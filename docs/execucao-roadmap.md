@@ -1,5 +1,15 @@
 # Execução do roadmap
 
+## Atualização de 29/10/2026 — alteração do preço de serviço
+
+Contrato aprovado após especificação de 27/10: PATCH `/api/Servicos/{id}/preco`, API key/JWT/Admin, body com preço positivo representável em numeric(10,2), 200 com ServicoResponse, 400/401/403/404 conforme contrato. Sem alterar nome, descrição, duração ou situação ativa. RED: 22 casos, 17 falhas por rota inexistente, 5 aprovados; suíte anterior preservada. Autorização humana para GREEN recebida em 29/10.
+
+Implementação em seis arquivos de produção: controller, DTO, validator, service, interface e repositório. Reutiliza atualização da entidade, persiste preço/data da edição e mantém demais valores. Os 22 testes aprovados permaneceram byte a byte iguais (SHA256 registrado no CODEX). Todos passaram. Complemento de caracterização PostgreSQL testa service/repositório com leitura em outro contexto na mesma transação, limites/centavos e preços antigos/nulos; rollback dos dados. Não foi apresentado como outro RED.
+
+Verificação final WSL: 272 aprovados (22 unitários + 250 integração), zero falhas/ignorados, PostgreSQL isolado configurado; build sem avisos/erros, formatação focada aprovada. Validação da entrada é HTTP; chamadas internas não ganham validação automática. Sem controle de versão ou prova de corrida entre reserva/edição, commit durável ou crash. Nenhum banco Windows, segredo real, gateway, migration, commit ou push foi operado. Diff final e teste manual da rota nova permanecem pendentes.
+
+Esforço: um agente, sem delegação; duas rodadas de testes (recorte aprovado e suíte completa com PostgreSQL), um build e uma verificação focada de formato. Sem retrabalho funcional. Tokens/custo monetário não medidos. Reduzir uso mantendo apenas preço neste incremento e rodando novamente a suíte somente se houver mudanças de código ou falhas novas. Contrato e estudo: `docs/api/servicos-preco.md`, `docs/estudos/18-edicao-de-preco-e-red.html`.
+
 ## Incremento 1 — disponibilidade e testes unitários
 
 Estado: GREEN confirmado pela execução do mantenedor; diff aguardando revisão final.

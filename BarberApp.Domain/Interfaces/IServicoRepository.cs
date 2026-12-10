@@ -11,5 +11,6 @@ namespace BarberApp.Domain.Interfaces
         Task<IEnumerable<Servico>> ObterTodosAsync();
         Task<Servico?> ObterPorIdAsync(Guid id);
         Task AdicionarAsync(Servico servico);
+        Task AtualizarPrecoAsync(Servico servico);
     }
 }

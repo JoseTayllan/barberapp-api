@@ -46,12 +46,24 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Alteração de preço de serviço — GREEN em revisão (29/10/2026)
+
+Contrato aprovado e implementado: `PATCH /api/Servicos/{id}/preco`, exclusivo de `Admin`, recebe `{ "preco": 50.99 }` e retorna `200` com os mesmos campos de `ServicoResponse`. A operação altera somente o preço; não edita nome, descrição, duração ou situação ativa. Preço deve ser positivo, representável em `numeric(10,2)` e sem arredondamento implícito: de `0.01` a `99999999.99`, com até duas casas decimais significativas. Body inválido retorna `400`; serviço inexistente, `404`; API key/JWT/role preservam as barreiras existentes.
+
+`ServicoPriceUpdateTests` especifica persistência, ausência de alterações em recusas, isolamento entre serviços, compatibilidade de GET/POST e reservas: preço combinado anterior permanece, legado continua nulo e nova reserva usa o preço atualizado. RED de 27/10 no WSL: 22 casos, 17 falhas por rota inexistente (`404`), 5 aprovados. Após aprovação humana, os 22 passaram sem alteração (SHA256 `B33CC963EE576EDECEF99880150D61BE69ACF261A1E5BA67E09317286EA68958`). O `404` para ID desconhecido só passou a comprovar a regra junto dos casos de sucesso no GREEN.
+
+Controller delega ao `ServicoService`; o DTO específico tem somente preço, validado por FluentValidation antes da execução. O service reutiliza `Servico.Atualizar`, preservando os demais valores, e o repositório marca preço/data de edição para persistência. A nova validação é da entrada HTTP; não altera as validações do POST nem introduz uma nova invariante nos construtores legados. Não usar esse service como entrada interna para valores não validados. Nenhuma mudança de schema ou migration.
+
+Teste complementar de caracterização `ServicoPricePostgresTests` exercita service/repositório reais, limites/centavos e reservas antigas/nulas em outro contexto da mesma transação, revertendo os dados. Não foi fabricado outro RED para essa verificação. Suíte completa WSL: 272 aprovados (22 unitários + 250 integração), zero falhas/ignorados, com PostgreSQL isolado; build sem erros/avisos e formatação focada aprovada. A cobertura HTTP usa InMemory; a cobertura PostgreSQL acessa service/repositório, sem comprovar commit durável, crash ou concorrência entre edição e reserva. Em edições simultâneas, não há controle de versão; prevalece a última gravação. Diff final e teste manual da rota nova ainda aguardam revisão/execução. Material: `docs/estudos/18-edicao-de-preco-e-red.html`; contrato: `docs/api/servicos-preco.md`.
+
 - Nenhuma mudança é considerada pronta apenas porque compila.
 - Os testes relevantes devem passar, com quantidade de testes descobertos, aprovados, falhos e ignorados informada.
 - Antes de conclusão, o agente deve apresentar o diff para o mantenedor e resumir riscos, limitações, hipóteses e itens não testados.
 - A tarefa só pode ser considerada concluída depois que o mantenedor revisar e aprovar explicitamente o diff.
 
 ### Segurança
+
+Conferência de 10/12/2026, após aprovação do diff de edição de preço: 23 testes do recorte `ServicoPrice` aprovados no WSL, com PostgreSQL isolado, sem falhas/ignorados. Build nativo sem erros/avisos. Swagger da API recompilada apresentou a rota nova; PATCH sem API key retornou 401. A aba estava sem credenciais e a edição autenticada não foi executada por UI. A aprovação do diff não deve ser confundida com conclusão desse gate manual. Não houve alteração de cadastro/reserva no banco Windows, commit ou push. Evidência detalhada em `docs/api/servicos-preco.md`.
 
 - Antes de apresentar o trabalho, inspecione o diff e os logs em busca de senhas, tokens, API keys, connection strings com credenciais e outros segredos.
 - Valores sensíveis devem vir de variáveis de ambiente, Secret Manager ou cofre do ambiente; nunca de arquivos versionados, exemplos reais ou valores padrão inseguros.

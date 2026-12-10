@@ -35,5 +35,13 @@ namespace BarberApp.Infrastructure.Repositories
             await _context.Servicos.AddAsync(servico);
             await _context.SaveChangesAsync();
         }
+
+        public async Task AtualizarPrecoAsync(Servico servico)
+        {
+            // Persiste apenas o preço e a data da edição, sem sobrescrever outros campos.
+            _context.Entry(servico).Property(s => s.Preco).IsModified = true;
+            _context.Entry(servico).Property(s => s.AtualizadoEm).IsModified = true;
+            await _context.SaveChangesAsync();
+        }
     }
 }

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>18 — Editar preço: especificação antes do código</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 760px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    code, pre { background: #80808020; border-radius: 6px; }
+    code { padding: 2px 5px; overflow-wrap: anywhere; }
+    pre { padding: 16px; white-space: pre-wrap; }
+    section { margin-block: 32px; }
+    .status { border-left: 5px solid #c45131; padding: 12px 18px; background: #c4513112; }
+    details { margin: 14px 0; padding: 12px; border: 1px solid #80808070; border-radius: 8px; }
+    summary { cursor: pointer; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · RED em 27/10, GREEN em 29/10/2026</p>
+    <h1>Editar o preço sem mudar o combinado</h1>
+    <p class="status"><strong>GREEN, aguardando revisão do diff.</strong> Os testes foram aprovados antes da implementação e permanecem intactos. A rota nova ainda precisa do teste manual após recompilar/reiniciar a API local.</p>
+  </header>
+  <main>
+    <section>
+      <h2>O problema</h2>
+      <p>A reserva guarda o preço combinado. O cadastro do serviço pode mudar depois. Antes deste incremento, o Swagger oferecia listagem e criação de serviços, mas faltava uma operação para alterar seu preço. Adicionamos somente essa operação, mantendo nome, descrição, duração e situação ativa.</p>
+      <p>Exemplo: reserva A custa R$ 40,00. O Admin muda o cadastro para R$ 50,99. A reserva A continua com R$ 40,00; uma reserva B criada depois usa R$ 50,99. Um registro legado cujo preço histórico é desconhecido continua com <code>precoAgendado: null</code>.</p>
+    </section>
+    <section>
+      <h2>Contrato aprovado</h2>
+      <pre>PATCH /api/Servicos/{id}/preco
+X-API-Key: [chave local — nunca cole em materiais]
+Authorization: Bearer [JWT local de Admin]
+
+{ "preco": 50.99 }</pre>
+      <ul>
+        <li><strong>200:</strong> preço salvo; resposta com id, nome, descricao, preco e duracaoMinutos.</li>
+        <li><strong>400:</strong> body inválido, preço não positivo, precisão excessiva ou valor acima do limite do banco.</li>
+        <li><strong>401:</strong> falta API key ou falta JWT com API key válida.</li>
+        <li><strong>403:</strong> API key inválida ou usuário Cliente/Barbeiro com credenciais válidas.</li>
+        <li><strong>404:</strong> Admin com credenciais válidas informa um serviço inexistente.</li>
+      </ul>
+      <p><code>numeric(10,2)</code> comporta oito dígitos inteiros e dois decimais. Aceitamos de R$ 0,01 a R$ 99.999.999,99. O último é um limite técnico, não uma recomendação comercial. Não arredondamos um preço enviado com fração de centavo.</p>
+    </section>
+    <section>
+      <h2>O que os 22 casos verificam</h2>
+      <ul>
+        <li>Três preços válidos, incluindo centavos e os limites.</li>
+        <li>Cinco valores inválidos e quatro bodies inválidos.</li>
+        <li>Cinco cenários de API key, JWT e permissões.</li>
+        <li>Serviço inexistente e isolamento entre serviços.</li>
+        <li>Reservas antes/depois da edição e preservação do legado nulo.</li>
+        <li>Compatibilidade dos contratos atuais de listagem e criação.</li>
+      </ul>
+      <p>Os testes também conferem que rejeições não alteram preço ou metadados. Campos extras como nome e duração não podem ser usados para modificar outros dados por essa rota.</p>
+    </section>
+    <section>
+      <h2>Como interpretar o RED</h2>
+      <p>O recorte compilou e executou no WSL: <strong>17 falhas, 5 aprovados, nenhum ignorado</strong>. Todas as falhas chegaram às asserções HTTP e receberam 404, pois a rota está ausente. Falha de compilação ou bloqueio do Windows não serviria como esse RED.</p>
+      <p>Na suíte completa: 22 unitários aprovados; integração com 249 casos, 232 aprovados e as mesmas 17 falhas. Total: 271 casos, 254 aprovados, 17 falhas, nenhum ignorado. Os 249 casos anteriores permanecem aprovados. A configuração PostgreSQL usada pertence exclusivamente ao ambiente WSL de testes.</p>
+      <p>Por que cinco já passam? Duas barreiras globais de API key já funcionam; GET e POST de serviços já existem; e qualquer URL inexistente retorna 404. Esse último teste isolado ainda não prova a regra de serviço não encontrado.</p>
+      <pre>dotnet test BarberApp.IntegrationTests/BarberApp.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~ServicoPriceUpdateTests</pre>
+      <p>Execute pela cópia WSL conforme <code>docs/ambiente-wsl.md</code>. O teste não acessa o banco Windows, não lê credenciais reais e bloqueia criação de clientes HTTP externos.</p>
+    </section>
+    <section>
+      <h2>Exercícios com respostas</h2>
+      <details><summary>1. Um Cliente tem API key e JWT válidos. Pode alterar o preço?</summary><p>Não. API key permite chegar ao fluxo autenticado; JWT identifica o usuário; a role Admin autoriza essa operação. Cliente e Barbeiro devem receber 403, sem alteração no cadastro.</p></details>
+      <details><summary>2. Por que testar 40.999 se o banco tem duas casas decimais?</summary><p>Para impedir arredondamento silencioso. A API deve rejeitar a fração de centavo com 400 antes de salvar. O banco não deve escolher um preço diferente do pedido pelo administrador.</p></details>
+      <details><summary>3. Depois da edição, quais preços aparecem na reserva antiga?</summary><p><code>precoAgendado</code> permanece 40,00. O campo legado <code>precoServico</code> representa o cadastro atual e passa a 50,99. Não devemos trocar silenciosamente o significado desses campos.</p></details>
+      <details><summary>4. Cinco testes verdes significam que posso implementar sem revisão?</summary><p>Não. Os testes são a especificação proposta e precisam da revisão humana. Depois da aprovação, a implementação mínima deve tornar todos verdes sem enfraquecer as asserções aprovadas.</p></details>
+    </section>
+    <section>
+      <h2>O mínimo implementado</h2>
+      <ol>
+        <li><code>AlterarPrecoServicoRequest</code> representa uma entrada imutável com somente Preco.</li>
+        <li><code>AlterarPrecoServicoValidator</code> valida positividade e precisão antes de o controller executar. O registro automático existente encontra esse validator.</li>
+        <li><code>ServicosController.AlterarPreco</code> exige Admin, delega ao service e converte ausência em 404 ou resultado em 200.</li>
+        <li><code>ServicoService.AlterarPrecoAsync</code> procura o serviço, reutiliza Atualizar com os demais valores preservados e pede persistência ao repositório.</li>
+        <li><code>IServicoRepository</code> define a operação; <code>ServicoRepository</code> marca preço/data da edição e salva. Não usamos Update para marcar todas as propriedades do registro.</li>
+      </ol>
+      <p>Não foi necessário modificar Program, as entidades, o schema, a criação de reservas ou o cálculo de pagamentos. A validação nova pertence à entrada HTTP: chamadas internas ao service precisam fornecer dados previamente validados.</p>
+      <p>Os 22 testes aprovados ficaram verdes sem alteração. A suíte completa posterior teve <strong>272 aprovados, zero falhas e zero ignorados</strong>: 22 unitários e 250 de integração. Build sem erros/avisos e formatação focada aprovada.</p>
+      <p>Uma verificação complementar usa PostgreSQL isolado: o service e o repositório persistem 0,01, 50,99 e 99.999.999,99; outro contexto na mesma transação lê os valores e confirma que as reservas antigas/nulas permanecem. Esse teste adicional caracteriza a persistência; não fabricamos um segundo RED. A transação descarta seus dados ao final.</p>
+      <details><summary>5. Qual a diferença entre IsModified e Update neste caso?</summary><p>IsModified marca as propriedades escolhidas para atualização. Update normalmente marca todas as propriedades do objeto. Aqui a intenção é editar preço e data da edição. Isso não implementa controle de concorrência nem torna toda edição imune a conflitos.</p></details>
+      <details><summary>6. O PostgreSQL passou; isso significa que o PATCH foi testado nele por HTTP?</summary><p>Não. O fluxo HTTP foi exercitado no InMemory. A verificação PostgreSQL chama service/repositório e lê por outro contexto da mesma transação. As duas evidências se complementam, mas não provam commit durável, crash ou corrida entre edição e reserva.</p></details>
+    </section>
+    <section>
+      <h2>Limites e próximo passo</h2>
+      <p>InMemory comprova o fluxo HTTP e alterações observadas por outro contexto EF, mas não substitui PostgreSQL nem comprova comportamento concorrente. A agenda usa uma segunda-feira pelo menos duas semanas à frente para não depender de uma data fixa que expire; o relógio da aplicação ainda é real.</p>
+      <p>Não há controle de versão para edições simultâneas: prevalece a última gravação. A revisão final do diff ainda é necessária; depois, o teste manual do contrato pode ser feito pelo Swagger com Admin para editar e Cliente para agendar. Não houve migration, mudança no banco Windows ou pagamento neste incremento. Commit e push continuam com o mantenedor.</p>
+    </section>
+  </main>
+</body>
+</html>
