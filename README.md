@@ -319,7 +319,9 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 | `GET` | `/api/agendamentos/horarios-disponiveis` | Público | Retorna slots disponíveis |
 | `POST` | `/api/agendamentos` | Autenticado | Cria agendamento |
 | `PATCH` | `/api/agendamentos/{id}/confirmar` | Admin | Confirma agendamento |
-| `PATCH` | `/api/agendamentos/{id}/cancelar` | Autenticado | Cancela agendamento |
+| `PATCH` | `/api/agendamentos/{id}/cancelar` | Admin, Cliente próprio ou Barbeiro vinculado | Cancela agendamento respeitando as regras do estado |
+
+Cancelamento exige API key e JWT válidos. Cliente só pode cancelar sua reserva; Barbeiro precisa de `BarbeiroId` válido no JWT, igual ao da reserva. Falta de role permitida ou vínculo incorreto retorna `403` antes de alterar o agendamento. Sucesso preserva `204` sem corpo e o preço combinado. Veja o [contrato do cancelamento](docs/api/agendamentos-cancelamento.md) e o [estudo 19](docs/estudos/19-cancelamento-e-autorizacao.html).
 
 **Query params — horarios-disponiveis:**
 ```

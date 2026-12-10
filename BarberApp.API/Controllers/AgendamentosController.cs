@@ -142,7 +142,7 @@ public class AgendamentosController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/cancelar")]
-    [Authorize]
+    [Authorize(Roles = "Admin,Cliente,Barbeiro")]
     public async Task<IActionResult> Cancelar(Guid id)
     {
         try
@@ -161,6 +161,11 @@ public class AgendamentosController : ControllerBase
                 if (agendamento.ClienteId != cliente?.Id)
                     return Forbid();
             }
+            if (User.IsInRole("Barbeiro") &&
+                (!Guid.TryParse(User.FindFirstValue("BarbeiroId"), out var barbeiroId) ||
+                    agendamento.BarbeiroId != barbeiroId))
+                return Forbid();
+
             await _service.CancelarAsync(id);
             return NoContent();
         }

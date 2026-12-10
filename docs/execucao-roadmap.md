@@ -1,5 +1,19 @@
 # Execução do roadmap
 
+## 19. Cancelamento e autorização — GREEN em revisão, 10/12/2026
+
+Após confirmação do commit/push `86a3e65`, foi escolhido o risco de autorização já listado na etapa 2. A leitura do controller confirmou que apenas Cliente passava por comparação de propriedade da reserva; outros JWTs autenticados chegavam ao cancelamento. Na fase RED, somente testes/documentação foram escritos.
+
+`AgendamentoCancellationAuthorizationTests` propõe Admin autorizado pelo estado, Cliente próprio e Barbeiro com BarbeiroId válido igual ao da reserva. Negar com 403 Barbeiro de outra reserva, vínculo ausente/malformado/vazio e JWT sem role reconhecida, sem mudar status/preço/vínculos/data/metadados. Preservar 204 vazio nos sucessos, 404 para Admin em reserva inexistente, 400 para Concluído e autenticação existente. Tokens com roles combinadas, prazo de cancelamento, reembolso e concorrência não foram especificados neste recorte.
+
+RED focado: 19 casos, 13 aprovados e 6 falhas esperado Forbidden/recebido NoContent. Suíte completa no WSL com PostgreSQL isolado: 22 unitários aprovados; integração com 269 casos, 263 aprovados e as mesmas 6 falhas; total 291, 285 aprovados, nenhum ignorado. Os 272 testes anteriores passaram. Formatação focada e verificações de whitespace, incluindo arquivos novos, aprovadas. Dados e JWTs fictícios, InMemory exclusivo por cenário, clientes HTTP externos bloqueados; banco Windows e segredos reais não usados. Não atribuir cobertura PostgreSQL específica de autorização a essa fixture HTTP/InMemory.
+
+Após aprovação explícita da regra e dos testes, correção mínima em AgendamentosController: filtro de roles permitidas e verificação de BarbeiroId via Guid.TryParse/comparação antes de chamar CancelarAsync. Verificação existente de Cliente preservada. Os 19 testes aprovados passaram sem alteração; SHA256 `E1189DAB86C53D6CFE606885438D44D5A5AD8644153ABABC2E4C490A6DF06C28`. Não há prioridade nova para Admin em tokens combinados: verificações de Cliente/Barbeiro aplicam-se quando as respectivas roles estão presentes. A cobertura aprovada usa uma role por cenário.
+
+GREEN final WSL: 291 aprovados (22 unitários + 269 integração), zero falhas/ignorados, com PostgreSQL isolado configurado. Build sem erros/avisos, formatação focada de controller/testes e verificações de whitespace aprovadas. A autorização nova é testada por HTTP/InMemory. Nenhuma mudança de service, entidade, repositório, schema, migration ou pacote; nenhum cancelamento no banco Windows, chamada externa ou operação com segredo real. Mudanças finais incluem controller, testes e documentação/estudo/contrato. Diff final para aprovação; staging, commit e push continuam com o mantenedor.
+
+Esforço: um agente, sem delegação. Na especificação: uma execução focada e uma completa, uma verificação de formato. No GREEN: uma execução focada e uma completa, build e uma verificação de formato, sem retrabalho funcional. Sem medição de custo monetário/tokens. Reduzir uso mantendo o incremento limitado à autorização do cancelamento e evitando repetir a suíte sem nova mudança ou falha.
+
 ## Atualização de 29/10/2026 — alteração do preço de serviço
 
 Contrato aprovado após especificação de 27/10: PATCH `/api/Servicos/{id}/preco`, API key/JWT/Admin, body com preço positivo representável em numeric(10,2), 200 com ServicoResponse, 400/401/403/404 conforme contrato. Sem alterar nome, descrição, duração ou situação ativa. RED: 22 casos, 17 falhas por rota inexistente, 5 aprovados; suíte anterior preservada. Autorização humana para GREEN recebida em 29/10.

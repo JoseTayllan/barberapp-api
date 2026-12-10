@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>19 — Quem pode cancelar uma reserva?</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 760px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code, pre { background: #80808020; border-radius: 6px; }
+    code { padding: 2px 5px; overflow-wrap: anywhere; }
+    pre { padding: 16px; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 10px; border: 1px solid #80808070; text-align: left; }
+    details { padding: 12px; margin: 12px 0; border: 1px solid #80808070; border-radius: 8px; }
+    summary { cursor: pointer; font-weight: bold; }
+    .red { padding: 14px; border-left: 5px solid #bd4e39; background: #bd4e3915; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 10/12/2026</p>
+    <h1>Quem pode cancelar uma reserva?</h1>
+    <p class="red"><strong>GREEN, aguardando revisão do diff.</strong> Regra e testes aprovados pelo mantenedor; correção implementada sem alterar os testes.</p>
+  </header>
+  <main>
+    <section>
+      <h2>O problema encontrado</h2>
+      <p>Antes da correção, o cancelamento exigia autenticação, mas só verificava o dono quando a role era Cliente. Um usuário Barbeiro ou um JWT válido sem role reconhecida atravessava essa verificação e conseguia cancelar uma reserva. Estar autenticado não significa ter permissão sobre qualquer registro.</p>
+      <p>Esse risco já estava no roadmap. Vamos fechá-lo com um incremento pequeno antes de ampliar o checkout. Não alteraremos a regra financeira nem cancelaremos reservas reais para demonstrar o problema.</p>
+    </section>
+    <section>
+      <h2>A regra aprovada</h2>
+      <pre>PATCH /api/Agendamentos/{id}/cancelar</pre>
+      <table>
+        <thead><tr><th>Identidade</th><th>Permissão proposta</th></tr></thead>
+        <tbody>
+          <tr><td>Admin</td><td>Pode cancelar, respeitando as regras do estado da reserva.</td></tr>
+          <tr><td>Cliente</td><td>Somente reserva vinculada ao seu perfil.</td></tr>
+          <tr><td>Barbeiro</td><td>Somente reserva cujo BarbeiroId coincide com um GUID válido no JWT.</td></tr>
+          <tr><td>Sem role ou role desconhecida</td><td>403, preservando a reserva.</td></tr>
+          <tr><td>Barbeiro com vínculo ausente, inválido, vazio ou de outro profissional</td><td>403, preservando a reserva.</td></tr>
+        </tbody>
+      </table>
+      <p>A API key continua obrigatória. Ela identifica o consumidor da API. O JWT identifica o usuário e contém claims assinadas. A role autoriza a categoria de operação; comparar IDs restringe o recurso que pode ser alterado.</p>
+      <p>Os testes usam cenários com uma role por token. O filtro permite qualquer uma das três roles; depois, as verificações de Cliente e Barbeiro aplicam-se quando essas roles estão presentes. Não foi criado atalho para Admin com roles combinadas, nem uma nova política de prioridade entre roles.</p>
+    </section>
+    <section>
+      <h2>Como os testes demonstram a falha</h2>
+      <p>Foram executados <strong>19 casos: 13 aprovados, 6 falhas esperadas, nenhum ignorado</strong>. As seis falhas receberam 204 quando a especificação espera 403: quatro variantes de vínculo de barbeiro e duas de role ausente/desconhecida. O código foi compilado e as asserções HTTP executaram. Portanto, é RED funcional.</p>
+      <p>A suíte completa no WSL, com PostgreSQL isolado, confirmou 291 casos: 285 aprovados, as mesmas seis falhas, nenhum ignorado. Todos os 272 testes anteriores passaram. A formatação do novo arquivo de testes foi aprovada. A cobertura nova continua sendo HTTP com InMemory; a execução dos outros testes PostgreSQL não transforma esse recorte em prova relacional.</p>
+      <p>Os treze já aprovados preservam os fluxos autorizados em reservas Pendentes/Confirmadas, barreiras de API key/JWT, restrição de Cliente, 404 para Admin em reserva inexistente e 400 para reserva Concluída. Sucesso deve manter 204 sem corpo. Recusas devem deixar preço, status, vínculos, data e metadados intactos.</p>
+      <pre>dotnet test BarberApp.IntegrationTests/BarberApp.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~AgendamentoCancellationAuthorizationTests</pre>
+      <p>O ambiente WSL usa um banco InMemory exclusivo por cenário, identidades fictícias e um bloqueio de clientes HTTP externos. Não são usadas credenciais, reservas ou pagamentos do banco Windows.</p>
+    </section>
+    <section>
+      <h2>Exercícios com respostas</h2>
+      <details><summary>1. Por que Authorize não resolve sozinho?</summary><p>Sem roles ou política adicionais, Authorize exige um usuário autenticado. Ele não compara o profissional do token com o profissional da reserva. Essa verificação do recurso também é necessária.</p></details>
+      <details><summary>2. Qual a diferença entre 401 e 403?</summary><p>401 indica ausência de credencial exigida ou autenticação inválida. 403 indica recusa de acesso: neste projeto, também é o contrato de API key inválida; para JWT válido, um usuário sem a permissão necessária recebe 403.</p></details>
+      <details><summary>3. Posso receber o BarbeiroId pelo body para autorizar?</summary><p>Não. O usuário poderia escolher outro ID. Para essa comparação usamos o vínculo de um JWT válido, emitido pelo servidor, e o BarbeiroId consultado na reserva persistida.</p></details>
+      <details><summary>4. Um vínculo malformado deve causar erro 500?</summary><p>Não. A proposta é recusar com 403, sem lançar uma exceção de conversão nem alterar a reserva. O GREEN deve tratar a validade do GUID antes da comparação.</p></details>
+      <details><summary>5. Por que testar preço e metadados numa correção de permissão?</summary><p>A resposta 403 só é correta se a operação não tiver efeitos. Os testes conferem também o estado persistido. Isso protege contra uma implementação que modifica a reserva antes de negar o acesso.</p></details>
+    </section>
+    <section>
+      <h2>Entendendo a correção mínima</h2>
+      <p>Somente o controller de agendamentos mudou em produção. O atributo passa a exigir uma das roles permitidas:</p>
+      <pre>[Authorize(Roles = "Admin,Cliente,Barbeiro")]</pre>
+      <p>A lista usa OR: uma das roles basta para passar pelo filtro. Isso ainda não comprova que o profissional pode modificar aquela reserva. Por isso, antes da chamada ao service, foi adicionada a verificação do recurso:</p>
+      <pre>if (User.IsInRole("Barbeiro") &amp;&amp;
+    (!Guid.TryParse(User.FindFirstValue("BarbeiroId"), out var barbeiroId) ||
+        agendamento.BarbeiroId != barbeiroId))
+    return Forbid();</pre>
+      <p>O primeiro teste pergunta se o usuário é Barbeiro. Para essa role, basta um dos dois problemas para negar: não conseguir interpretar o GUID ou o ID não corresponder à reserva. A expressão usa curto-circuito: se o parse falhar, já sabemos que devemos negar. Se o GUID vazio for interpretado, ele ainda não corresponde ao ID real do profissional da reserva.</p>
+      <p>A verificação anterior do Cliente permanece. Só depois dessas verificações o service altera e salva o agendamento. A entidade continua rejeitando cancelamento de reserva Concluída. Não foi necessário editar service, entidade, repositório, schema ou configurar outro mecanismo de autenticação.</p>
+      <p>Resultado: os mesmos <strong>19 testes ficaram verdes, sem alteração no arquivo</strong>. A suíte completa com PostgreSQL isolado teve <strong>291 aprovados, zero falhas e zero ignorados</strong>: 22 unitários e 269 de integração. Build sem erros/avisos e formatação focada aprovada. O hash dos testes está registrado no CODEX e no relatório.</p>
+      <details><summary>6. Por que o filtro de roles e o Guid.TryParse são necessários juntos?</summary><p>O filtro impede um JWT sem role permitida de acessar a operação. O parse e a comparação impedem um Barbeiro autenticado de atuar na reserva de outro profissional ou com vínculo inválido. São duas perguntas diferentes: qual operação essa identidade pode tentar e sobre qual recurso ela pode agir.</p></details>
+    </section>
+    <section>
+      <h2>Próximo passo e limites</h2>
+      <p>O próximo gate é revisar o diff final e seus riscos. Commit e push continuam com o mantenedor. Não foi feito cancelamento manual ou alteração de cadastro no banco Windows.</p>
+      <p>Este incremento não define prazo de cancelamento, reembolso, resultado concorrente de pagamento/cancelamento ou uma nova política para repetir cancelamentos. Não troca status ou formato de erros legados como efeito colateral. A execução HTTP em InMemory não prova transações, crash ou concorrência PostgreSQL.</p>
+    </section>
+  </main>
+</body>
+</html>

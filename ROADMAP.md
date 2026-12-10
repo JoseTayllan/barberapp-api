@@ -5,7 +5,8 @@
 - [x] Especificar `PATCH /api/Servicos/{id}/preco`, somente Admin e somente preço, com RED de 17 falhas/5 aprovados em 22 testes.
 - [x] Após aprovação humana, implementar sem alterar os 22 testes aprovados. Preservar GET/POST e preços combinados/legados das reservas.
 - [x] Verificar PostgreSQL isolado com teste complementar de service/repositório; suíte WSL com 272 aprovados, zero falhas/ignorados; build sem erros/avisos; formatação focada aprovada.
-- [ ] Revisar diff final e executar a nova rota pelo Swagger após recompilar/reiniciar a API. Commit/push ficam com o mantenedor.
+- [x] Revisar diff final e publicar: mantenedor confirmou commit/push `86a3e65`, sincronizado com o remoto em 10/12/2026.
+- [ ] Completar o teste autenticado de edição pelo Swagger. Rota nova e rejeição 401 sem API key conferidas; cenário funcional automatizado aprovado. A aba atual não tem credenciais.
 
 Nenhuma migration ou operação no banco Windows. Não há controle de versão para preços concorrentes nem teste da corrida entre edição e criação de reserva. Não encerrar pendências de checkout, revogação remota, pagamentos reais ou frontend por causa deste incremento. Contrato em `docs/api/servicos-preco.md`; estudo 18 atualizado com RED/GREEN, exemplos e exercícios.
 
@@ -125,9 +126,11 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Em andamento — autorização do cancelamento GREEN em revisão`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
+
+Em 10/12/2026, após publicar a edição de preços, foram escritos testes para `PATCH /api/Agendamentos/{id}/cancelar`. RED focado: 19 casos, 13 aprovados e 6 falhas (esperado 403, recebido 204 para barbeiro sem vínculo correto e JWT sem role permitida). Após aprovação humana, correção mínima somente no controller: roles permitidas e GUID do vínculo de Barbeiro comparado com a reserva antes da mutação. Os 19 testes aprovados permaneceram intactos e passaram; suíte completa WSL com PostgreSQL isolado: 291 aprovados, zero falhas/ignorados. As recusas cobertas preservam estado, preço e metadados. Estudo 19: `docs/estudos/19-cancelamento-e-autorizacao.html`; contrato: `docs/api/agendamentos-cancelamento.md`. Próximo gate: revisão do diff final. Não resolve pagamento, reembolso, prazo de cancelamento, política de roles combinadas ou concorrência.
 
 ### Riscos a investigar com testes
 
