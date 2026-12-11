@@ -1,5 +1,14 @@
 # Roadmap — BarberApp API
 
+## Atualização de 11/12/2026 — riscos adicionais da agenda, GREEN em revisão
+
+- [x] Especificar duração congelada, dia local completo em UTC e admissão concorrente no PostgreSQL. Mantenedor aprovou os 27 adicionais; preservados junto dos 27 de sobreposição anteriores.
+- [x] Definir tratamento dos dados antigos de teste: mantenedor autorizou backfill com duração atual do serviço, explicitamente estimada.
+- [~] Implementação validada: GREEN final 348 aprovados, zero falhas/ignorados; dois testes suplementares da revisão, build sem avisos/erros e formatação focada aprovada. Revisão final do diff/SQL/riscos ainda pendente. Lint global legado permanece aberto.
+- [ ] Mantenedor fará um único commit/push reunindo a sobreposição anterior e estas correções. Não aplicar migration no banco Windows automaticamente.
+
+Especificação em `docs/api/agendamentos-consistencia.md`; estudo offline em `docs/estudos/21-duracao-calendario-e-concorrencia.html`. Proteção somente em memória não atende à disputa entre instâncias. Pagamentos, conflito por cliente e crash permanecem fora deste recorte.
+
 ## Atualização de 29/10/2026 — edição de preço em revisão
 
 - [x] Especificar `PATCH /api/Servicos/{id}/preco`, somente Admin e somente preço, com RED de 17 falhas/5 aprovados em 22 testes.
@@ -126,11 +135,13 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — autorização do cancelamento GREEN em revisão`
+**Estado:** `[~] Em andamento — cancelamento publicado; sobreposição GREEN em revisão`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 
 Em 10/12/2026, após publicar a edição de preços, foram escritos testes para `PATCH /api/Agendamentos/{id}/cancelar`. RED focado: 19 casos, 13 aprovados e 6 falhas (esperado 403, recebido 204 para barbeiro sem vínculo correto e JWT sem role permitida). Após aprovação humana, correção mínima somente no controller: roles permitidas e GUID do vínculo de Barbeiro comparado com a reserva antes da mutação. Os 19 testes aprovados permaneceram intactos e passaram; suíte completa WSL com PostgreSQL isolado: 291 aprovados, zero falhas/ignorados. As recusas cobertas preservam estado, preço e metadados. Estudo 19: `docs/estudos/19-cancelamento-e-autorizacao.html`; contrato: `docs/api/agendamentos-cancelamento.md`. Próximo gate: revisão do diff final. Não resolve pagamento, reembolso, prazo de cancelamento, política de roles combinadas ou concorrência.
+
+Atualização: cancelamento publicado em `92e3885`. Sobreposição teve RED com 27 casos, 14 falhas/13 aprovados; regras/testes aprovados pelo mantenedor. Correção mínima em AgendamentoService/AgendamentoRepository, mantendo os 27 intactos: duração de cada serviço, filtro de estados ativos na criação e Include do serviço. Consecutivos permitidos, conflitos ativos bloqueados e Cancelado/Concluido ignorados. Complemento PostgreSQL valida consultas e criação no service/repositórios em outra unidade de contexto, com rollback. GREEN WSL: 319 aprovados, zero falhas/ignorados; build sem erros/avisos. Formatter não acusa linhas novas/testes, mas 44 pendências legadas de whitespace do service permanecem. Duração histórica, virada de dia e concorrência são recortes separados. Estudo 20 e contrato `docs/api/agendamentos-sobreposicao.md`. Próximo gate: revisão do diff final, antes do commit/push pelo mantenedor.
 
 ### Riscos a investigar com testes
 

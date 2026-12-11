@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>20 — Sobreposição e duração dos serviços</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 780px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code, pre { background: #80808020; border-radius: 6px; }
+    code { padding: 2px 5px; overflow-wrap: anywhere; }
+    pre { padding: 16px; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #80808070; padding: 10px; text-align: left; }
+    details { border: 1px solid #80808070; padding: 12px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 10/12/2026</p>
+    <h1>Cada atendimento tem o seu fim</h1>
+    <p class="status"><strong>GREEN, aguardando revisão do diff.</strong> Regra e testes aprovados; correção implementada sem alterar o arquivo dos 27 testes.</p>
+  </header>
+  <main>
+    <section>
+      <h2>O próximo risco do roadmap</h2>
+      <p>Após o commit 92e3885 do cancelamento, investigamos a comparação de horários. Antes da correção, a criação e a consulta usavam a duração do serviço solicitado para calcular também o fim das reservas existentes. Isso confundia a duração de dois serviços diferentes.</p>
+      <table>
+        <thead><tr><th>Reserva existente</th><th>Nova solicitação</th><th>Regra proposta</th></tr></thead>
+        <tbody>
+          <tr><td>10h–12h, 120 minutos</td><td>10h30–11h, 30 minutos</td><td>Recusar: existe sobreposição.</td></tr>
+          <tr><td>8h30–9h, 30 minutos</td><td>10h–12h, 120 minutos</td><td>Aceitar: o profissional já está livre.</td></tr>
+          <tr><td>10h–12h, 120 minutos</td><td>12h–12h30, 30 minutos</td><td>Aceitar: horários consecutivos.</td></tr>
+          <tr><td>10h–12h, 120 minutos</td><td>9h31–10h01, 30 minutos</td><td>Recusar: até um minuto de sobreposição importa.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>A comparação de intervalos</h2>
+      <p>Para cada atendimento, calcule seu fim com a duração do serviço correspondente. Dois intervalos conflitam se o início de cada um estiver antes do fim do outro:</p>
+      <pre>inicioExistente &lt; fimNovo
+e
+inicioNovo &lt; fimExistente</pre>
+      <p>Usamos comparações estritas: começar exatamente quando o anterior acaba não gera conflito. O intervalo pode ser representado como [início, fim), em que o instante final fica disponível para o próximo atendimento.</p>
+      <p>Também é necessário carregar o serviço de cada reserva. O repositório agora inclui a navegação Servico. Os testes usam requests e contextos separados, de modo que uma entidade carregada na preparação não esconda essa dependência da persistência.</p>
+    </section>
+    <section>
+      <h2>O que os testes especificam</h2>
+      <ul>
+        <li>Doze casos de criação: serviços curtos/longos, igualdade de duração, limite exato e sobreposição de um minuto, com reservas Pendentes e Confirmadas.</li>
+        <li>Dez casos de consulta de horários: bloquear conflitos reais e liberar horários sem conflito, mantendo os campos horario/disponivel.</li>
+        <li>Quatro casos para Cancelado/Concluido: criação e consulta devem concordar que só Pendente/Confirmado ocupam a agenda.</li>
+        <li>Um cenário com outro barbeiro e outro cliente: não bloquear o profissional consultado.</li>
+      </ul>
+      <p>A criação deve manter 201 com Location e preço do servidor quando aceita. Conflito mantém o contrato atual de 400 e mensagem existente. Em recusa, não se salva nova reserva. A reserva anterior mantém preço combinado, estado, vínculos, horário e metadados. A consulta continua acessível sem JWT, com API key válida.</p>
+      <p>A regra de estados segue a filtragem que a consulta já faz: somente Pendente/Confirmado são ativos. Os estados terminais são preparados diretamente na fixture para testar o filtro; isso não define uma nova jornada de conclusão de reservas futuras.</p>
+    </section>
+    <section>
+      <h2>RED reproduzido</h2>
+      <p>Recorte inicial: <strong>27 casos, 14 falhas e 13 aprovados, nenhum ignorado</strong>. As falhas são seis na criação por duração incorreta, seis na consulta por disponibilidade incorreta e duas na reutilização de horário de reserva inativa. As 13 aprovações protegem os comportamentos que já funcionam.</p>
+      <p>Na versão final, a suíte completa WSL confirmou <strong>318 casos: 304 aprovados, 14 falhas, nenhum ignorado</strong>. Todos os 291 casos anteriores passaram. A formatação focada passou e os avisos iniciais de estilo das asserções foram corrigidos. A configuração PostgreSQL usada pelos testes relacionais existentes pertence ao ambiente isolado; a nova cobertura de sobreposição continua sendo HTTP/InMemory.</p>
+      <pre>dotnet test BarberApp.IntegrationTests/BarberApp.IntegrationTests.csproj --no-restore --filter FullyQualifiedName~AgendamentoOverlapTests</pre>
+      <p>São testes HTTP com banco InMemory exclusivo por cenário, configuração fictícia e bloqueio de clientes HTTP externos. Não executamos testes contra reservas do banco Windows nem pagamentos reais. A agenda fica em uma segunda-feira pelo menos duas semanas à frente; o relógio da aplicação continua real.</p>
+    </section>
+    <section>
+      <h2>Exercícios com respostas</h2>
+      <details><summary>1. Por que não usar a duração nova para todas as reservas?</summary><p>Porque um corte solicitado de 30 minutos não reduz um atendimento existente de 120 minutos. Cada fim precisa do serviço da própria reserva. O erro oposto também existe: solicitar um serviço longo não prolonga artificialmente a reserva curta anterior.</p></details>
+      <details><summary>2. Se um acaba às 12h e outro começa às 12h, há conflito?</summary><p>Não. As comparações são estritas. No instante final, o intervalo anterior deixa de ocupar o profissional. Isso permite atendimentos consecutivos.</p></details>
+      <details><summary>3. Por que testar GET e POST?</summary><p>O GET orienta a escolha do cliente e o POST decide se salva a reserva. Se discordarem, a tela pode oferecer um horário que o servidor recusa, ou permitir uma solicitação que o servidor aceita indevidamente. Ambos precisam da mesma regra de ocupação.</p></details>
+      <details><summary>4. Cancelar e receber 204 basta para liberar a agenda?</summary><p>Não basta mudar o status. As consultas de conflito também precisam considerar apenas os estados ativos. Atualmente a consulta de horários já ignora Cancelado/Concluido, mas a criação ainda considera essas reservas.</p></details>
+      <details><summary>5. Isso congela a duração como já fizemos com o preço?</summary><p>Não. O recorte usa a duração atual do serviço ligado a cada reserva. Não adiciona coluna de duração histórica nem altera o preço combinado. Uma futura edição de duração exige outra decisão de produto e seus próprios testes.</p></details>
+    </section>
+    <section>
+      <h2>A correção em dois arquivos</h2>
+      <p>No AgendamentoService, a criação agora filtra somente Pendente/Confirmado, como a consulta já fazia. O fim da solicitação continua usando o serviço solicitado; o fim da reserva existente usa <code>a.Servico!.DuracaoMinuto</code>. A mesma troca foi feita na consulta de horários. As comparações estritas preservam atendimentos consecutivos.</p>
+      <p>No AgendamentoRepository, <code>Include(a =&gt; a.Servico)</code> carrega o serviço junto das reservas por barbeiro/data. Essa associação contém a duração que precisamos. Não houve mudança de entidade, DTO, autenticação, preço, schema ou migration.</p>
+      <p>Os <strong>27 testes aprovados ficaram verdes e o hash do arquivo permaneceu igual</strong>. A suíte completa com PostgreSQL isolado teve <strong>319 aprovados, zero falhas e zero ignorados</strong>: 22 unitários e 297 de integração. Build sem avisos/erros.</p>
+      <p>Um teste complementar de caracterização usa outro contexto EF no PostgreSQL para conferir o Include, a consulta de horários, a recusa de sobreposição e a criação consecutiva. Outro contexto lê os registros na mesma transação e verifica a preservação do anterior. Os dados são revertidos ao final. Não foi apresentado como um segundo RED nem como prova de concorrência.</p>
+      <p>O formatador não acusou os testes ou as linhas novas. Ainda apontou 44 locais de whitespace legados no service, fora deste diff funcional. A limpeza geral continua como tarefa dedicada do roadmap.</p>
+      <details><summary>6. O ponto de exclamação em a.Servico! valida a associação?</summary><p>Não. Ele apenas informa ao compilador que assumimos um valor não nulo. Não carrega o serviço nem verifica o dado em execução. O carregamento é responsabilidade do Include; a integridade da associação vem do modelo e da foreign key do banco. O teste em outro contexto verifica que o repositório realmente trouxe o serviço.</p></details>
+    </section>
+    <section>
+      <h2>Limites e próximo passo</h2>
+      <p>Os casos são sequenciais, no mesmo dia de Brasília, em expediente das 8h às 18h. Não provam prevenção de duas inserções simultâneas, janela entre consulta e gravação, virada de dia UTC ou duração histórica. A cobertura HTTP é InMemory e o complemento PostgreSQL usa service/repositórios na mesma transação: não é prova de commit durável ou crash. Não define restrição para o mesmo cliente reservar com profissionais diferentes.</p>
+      <p>O próximo gate é a revisão do diff final e dos riscos. Não houve migration ou operação no banco Windows. Staging, commit e push continuam com o mantenedor.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -413,12 +413,15 @@ Troca OAuth e persistência protegida foram implementadas após RED, sem alterar
 - Barbeiro não pode agendar no seu próprio dia sem agenda cadastrada
 - Sistema valida se horário está dentro do expediente do barbeiro
 - Não é possível agendar dois clientes no mesmo horário para o mesmo barbeiro
-- Conflito considera a duração do serviço
+- Conflito usa a duração do serviço de cada reserva; atendimentos consecutivos são permitidos
 - Agendamentos `Cancelado` liberam o horário para novos agendamentos
+- Criação e consulta consideram ocupação somente nos estados `Pendente` e `Confirmado`
 - Agendamentos só confirmam se estiverem `Pendente`
 - Agendamentos só cancelam se não estiverem `Concluido`
 - Pagamentos aprovados não podem ser reprocessados
 - E-mail único por usuário no sistema
+
+Detalhes da comparação de intervalos em [sobreposição da agenda](docs/api/agendamentos-sobreposicao.md). Duração congelada, dia de Brasília e admissão concorrente por lock transacional estão implementados, com [GREEN e riscos em revisão](docs/api/agendamentos-consistencia.md): 348 testes aprovados, zero falhas/ignorados. Os 54 casos aprovados foram preservados; dois testes suplementares protegem legado atravessando o dia e erro interno de admissão. A coluna nova exige [migração revisada com backup](docs/operacao/migracao-duracao-agendada.md) antes de usar o modelo recompilado no banco local. Backfill autorizado como estimativa dos dados antigos de teste; banco Windows ainda não atualizado. [Estudo offline 21](docs/estudos/21-duracao-calendario-e-concorrencia.html).
 
 ---
 

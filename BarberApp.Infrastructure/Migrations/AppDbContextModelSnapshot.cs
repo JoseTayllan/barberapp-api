@@ -43,6 +43,9 @@ namespace BarberApp.Infrastructure.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("DuracaoAgendadaMinutos")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Observacao")
                         .HasColumnType("text");
 
@@ -66,6 +69,8 @@ namespace BarberApp.Infrastructure.Migrations
 
                     b.ToTable("Agendamentos", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Agendamentos_DuracaoAgendadaValida", "\"DuracaoAgendadaMinutos\" IS NULL OR \"DuracaoAgendadaMinutos\" BETWEEN 1 AND 480");
+
                             t.HasCheckConstraint("CK_Agendamentos_PrecoAgendadoPositivo", "\"PrecoAgendado\" IS NULL OR \"PrecoAgendado\" > 0");
                         });
                 });

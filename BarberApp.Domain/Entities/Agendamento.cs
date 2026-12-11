@@ -15,6 +15,7 @@ namespace BarberApp.Domain.Entities
         public StatusAgendamento Status { get; private set; } = StatusAgendamento.Pendente;
         public string? Observacao { get; private set; }
         public decimal? PrecoAgendado { get; private set; }
+        public int? DuracaoAgendadaMinutos { get; private set; }
 
         //Navegação (EF Core usa isso para fazer os JOINs)
         public Cliente? Cliente { get; private set; }
@@ -41,6 +42,17 @@ namespace BarberApp.Domain.Entities
                 throw new ArgumentOutOfRangeException(nameof(precoAgendado), "Preço agendado deve ser maior que zero.");
 
             PrecoAgendado = precoAgendado;
+        }
+
+        public Agendamento(Guid clienteId, Guid barbeiroId, Guid servicoId, DateTime dataHora,
+            decimal precoAgendado, int duracaoAgendadaMinutos, string? observacao = null)
+            : this(clienteId, barbeiroId, servicoId, dataHora, precoAgendado, observacao)
+        {
+            if (duracaoAgendadaMinutos is < 1 or > 480)
+                throw new ArgumentOutOfRangeException(nameof(duracaoAgendadaMinutos),
+                    "Duração agendada deve estar entre 1 e 480 minutos.");
+
+            DuracaoAgendadaMinutos = duracaoAgendadaMinutos;
         }
 
         public void Confirmar()

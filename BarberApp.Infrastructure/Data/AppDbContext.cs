@@ -66,8 +66,13 @@ namespace BarberApp.Infrastructure.Data
             modelBuilder.Entity<Agendamento>(e =>
             {
                 e.HasKey(a => a.Id);
-                e.ToTable("Agendamentos", table => table.HasCheckConstraint(
-                    "CK_Agendamentos_PrecoAgendadoPositivo", "\"PrecoAgendado\" IS NULL OR \"PrecoAgendado\" > 0"));
+                e.ToTable("Agendamentos", table =>
+                {
+                    table.HasCheckConstraint("CK_Agendamentos_PrecoAgendadoPositivo",
+                        "\"PrecoAgendado\" IS NULL OR \"PrecoAgendado\" > 0");
+                    table.HasCheckConstraint("CK_Agendamentos_DuracaoAgendadaValida",
+                        "\"DuracaoAgendadaMinutos\" IS NULL OR \"DuracaoAgendadaMinutos\" BETWEEN 1 AND 480");
+                });
                 e.Property(a => a.PrecoAgendado).HasColumnType("numeric(10,2)");
 
                 e.HasOne(a => a.Cliente)

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>21 — Duração, calendário e concorrência</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 800px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code { background: #80808025; padding: 2px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #80808070; padding: 10px; text-align: left; }
+    details { border: 1px solid #80808070; padding: 14px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+    @media print { details { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 11/12/2026 · Funciona offline</p>
+    <h1>Três maneiras de uma agenda parecer livre sem estar</h1>
+    <p class="status"><strong>GREEN confirmado; diff aguardando sua revisão.</strong> Você aprovou os 27 casos adicionais, preservados junto dos 27 anteriores. Suíte final: 348 aprovados, zero falhas/ignorados; build sem erros/avisos. O incremento terá um único commit, feito por você. A migration ainda não foi aplicada no banco Windows.</p>
+  </header>
+  <main>
+    <section>
+      <h2>1. O catálogo muda; a reserva conserva o combinado</h2>
+      <p>Uma reserva começa às 10h com duração de 75 minutos: termina às 11h15. Se amanhã o serviço passar a durar 15 minutos, recalcular a reserva antiga com o catálogo abriria indevidamente um horário às 10h15.</p>
+      <p>A implementação guarda uma cópia da duração em <code>DuracaoAgendadaMinutos</code>, assim como já fazemos com o preço combinado. O service lê o catálogo do servidor e chama um construtor que valida de 1 a 480 minutos. Novas reservas usam o catálogo atualizado; as anteriores preservam sua duração. Nenhum campo de duração foi acrescentado às respostas HTTP.</p>
+      <p>Você autorizou estimar a duração das reservas antigas locais e descartáveis de teste com o catálogo atual. Isso permite iniciar o campo novo, mas não recupera a história perdida. A migration adiciona a coluna sem default, preenche os registros anteriores e adiciona uma constraint de 1 a 480 minutos, na mesma transação. O teste de dado legado inválido exige rollback da alteração inteira.</p>
+      <details><summary>Exercício: serviço passou de 30 para 120 minutos. A reserva antiga das 10h termina quando?</summary><p><strong>10h30.</strong> O valor congelado era 30. Uma nova reserva usa 120 minutos. Alterar o catálogo não reescreve o acordo anterior.</p></details>
+      <details><summary>Por que o banco pode aceitar null, mas a criação normal não deve gravá-lo?</summary><p>A coluna anulável preserva compatibilidade com os construtores internos legados. A entrada normal valida e preenche a duração. Se uma reserva interna ainda estiver sem snapshot, a comparação usa explicitamente a duração atual do seu serviço como fallback de compatibilidade. Null não significa zero e esse fallback não recupera o valor histórico.</p></details>
+    </section>
+    <section>
+      <h2>2. Um dia local ocupa partes de duas datas UTC</h2>
+      <p>Em Brasília, às 21h já são 00h UTC do dia seguinte. Uma reserva local das 20h30 às 22h30 atravessa a meia-noite UTC sem trocar de dia para a barbearia.</p>
+      <table><thead><tr><th>Horário local</th><th>UTC, no exemplo UTC−3</th></tr></thead><tbody>
+        <tr><td>Segunda 20h30</td><td>Segunda 23h30</td></tr>
+        <tr><td>Segunda 21h</td><td>Terça 00h</td></tr>
+        <tr><td>Segunda 22h30</td><td>Terça 01h30</td></tr>
+      </tbody></table>
+      <p>Comparar apenas <code>DataHora.Date</code> em UTC pode esconder uma reserva. Na consulta de horários, o service converte a meia-noite local para UTC. O repositório recebe um instante UTC, identifica o dia de Brasília correspondente e converte seus dois limites para UTC. A busca inclui o início e exclui o início do dia seguinte. Os dados continuam armazenados em UTC; o expediente continua obedecendo ao calendário de Brasília.</p>
+      <details><summary>Exercício: 23h45 + 30 minutos é permitido se o expediente termina às 24h?</summary><p><strong>Não.</strong> Termina às 00h15 do próximo dia local. Corrigir a consulta UTC não autoriza ultrapassar o expediente.</p></details>
+    </section>
+    <section>
+      <h2>3. Duas consultas livres não garantem duas vagas</h2>
+      <p>A consulta de disponibilidade informa o que estava livre naquele instante. Dois pedidos podem ler “livre” antes de qualquer um gravar. A admissão precisa coordenar a verificação final e a gravação no banco.</p>
+      <table><thead><tr><th>Pedido A</th><th>Pedido B</th></tr></thead><tbody>
+        <tr><td>Consulta: livre</td><td>Consulta: livre</td></tr>
+        <tr><td>Grava 10h–10h30</td><td>Tenta gravar 10h15–10h45</td></tr>
+        <tr><td>Esperado: 201</td><td>Esperado: 400, conflito existente</td></tr>
+      </tbody></table>
+      <p>O repositório usa <code>SELECT ... FOR UPDATE</code> na linha do barbeiro dentro de uma transação <code>ReadCommitted</code>. Depois do lock, consulta novamente os intervalos ativos com <code>AsNoTracking</code>, verifica o conflito no banco e só então insere e confirma a transação. Quem espera enxerga a reserva que o pedido anterior acabou de confirmar. Um semáforo em memória só coordena quem compartilha aquela memória.</p>
+      <p>Se o chamador já abriu uma transação, ela precisa ser <code>ReadCommitted</code>; o repositório não confirma nem desfaz a transação alheia. O lock permanece até o chamador terminá-la. O ramo InMemory verifica a regra funcional, sem provar atomicidade. Todas as entradas precisam usar o protocolo; SQL externo pode ignorá-lo. O lock por barbeiro também serializa reservas de datas diferentes desse profissional.</p>
+      <p>Nos testes, dois hosts independentes usam conexões PostgreSQL distintas. Pausamos antes do INSERT para provocar a disputa. Liberamos quando o outro chega à escrita ou quando o banco mostra que ele espera pelo primeiro. Há limites de tempo e cancelamento para o teste não ficar preso. Isso não é uma prova de crash nem substitui uma execução com processos separados.</p>
+      <details><summary>Exercício: por que adquirir lock depois da consulta e gravar sem reconsultar ainda está errado?</summary><p>A informação “livre” pode ter envelhecido enquanto o pedido esperava. O lock precisa proteger uma nova verificação e a inserção na mesma transação.</p></details>
+      <details><summary>Exercício: por que a consulta final usa AsNoTracking?</summary><p>Ela deve avaliar os registros persistidos depois da espera pelo lock, sem depender de entidades já carregadas e mantidas pelo contexto. A consulta SQL de existência verifica o intervalo, o barbeiro e os estados Pendente ou Confirmado.</p></details>
+      <details><summary>Exercício: o repositório pode confirmar uma transação que recebeu do chamador?</summary><p><strong>Não.</strong> O chamador é responsável por essa unidade de trabalho. Confirmá-la no repositório poderia persistir outras alterações antes da hora. Nesse caso, o lock só é liberado quando o chamador encerra a transação.</p></details>
+      <details><summary>Exercício: 10h–10h30 e 10h30–11h conflitam?</summary><p><strong>Não.</strong> Intervalos adjacentes são permitidos. Sobreposição exige que o início de cada intervalo seja estritamente anterior ao fim do outro.</p></details>
+    </section>
+    <section>
+      <h2>Como ler os testes</h2>
+      <p>Os 27 casos novos dividem-se em 10 de duração, 12 de calendário, 3 de concorrência e 2 de migration. InMemory ajuda a testar o fluxo HTTP; PostgreSQL é necessário para migrations e locks. Cada cenário relacional cria e remove seu próprio schema no banco de testes WSL.</p>
+      <p>O RED executado antes da implementação teve <strong>346 casos: 328 aprovados, 18 falhos e zero ignorados</strong>. Os 319 testes anteriores passaram; nos 27 adicionais, nove passaram e 18 falharam: dez de duração, quatro de calendário, dois de migration e dois de concorrência. Na corrida, o resultado incorreto era dois códigos 201. Não eram falhas de compilação ou credenciais reais.</p>
+      <p>A aprovação dos testes veio antes desta implementação. Os arquivos aprovados permaneceram intactos, com hashes conferidos. Depois do GREEN inicial de 346 casos, a revisão acrescentou dois testes separados. Eles reproduziram uma reserva antiga que atravessava a meia-noite local e uma falha PostgreSQL não transitória que expunha detalhes na mensagem pública. As correções passaram: agora o GET consulta interseção com o dia, e a admissão traduz falhas de banco para uma mensagem fixa.</p>
+      <p>A primeira simulação de timeout já recebia uma mensagem genérica do provider; por isso não a apresentamos como RED de segurança. Um erro não transitório simulado demonstrou a exposição. O GREEN final de 348 casos inclui os dois testes suplementares. Essa proteção de erros pertence à admissão; ainda não é uma política global para todo o sistema.</p>
+      <details><summary>Desafio: o teste recebeu 201, mas esperava 400 na corrida. O que isso ensina?</summary><p>O pedido conflitante foi admitido. Precisamos conferir também os registros persistidos, pois somente o código HTTP não demonstra o estado final do banco. O teste exige a quantidade correta e preserva vínculos e preço.</p></details>
+      <details><summary>Desafio: por que o backfill não deve usar silenciosamente zero para duração inválida?</summary><p>Zero tornaria uma reserva ocupada aparentemente sem duração. A migration deve falhar e reverter, permitindo corrigir os dados conscientemente.</p></details>
+    </section>
+    <section>
+      <h2>Próximo passo</h2>
+      <p>Agora você revisa o diff, o SQL e os riscos finais antes do único commit. Não aplicamos a migration no banco Windows da aplicação nesta etapa. O código recompilado precisa da coluna nova: antes de iniciá-lo contra o banco local, revise o procedimento em <code>docs/operacao/migracao-duracao-agendada.md</code>, faça backup e aplique o SQL somente na operação local combinada.</p>
+      <p>O <code>Down</code> remove a coluna e perde as durações congeladas. Não é uma forma automática ou sem perda de voltar atrás. Crash, disputa entre pagamento e cancelamento, conflito por cliente e escritores que ignoram o protocolo continuam fora deste recorte.</p>
+      <p>Referências opcionais online: <a href="https://www.postgresql.org/docs/15/explicit-locking.html">locks do PostgreSQL 15</a> e <a href="https://www.postgresql.org/docs/15/functions-info.html">inspeção de bloqueios</a>. O conteúdo desta página não depende de rede ou bibliotecas externas.</p>
+    </section>
+  </main>
+</body>
+</html>

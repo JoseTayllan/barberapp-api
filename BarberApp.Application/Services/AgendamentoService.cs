@@ -53,6 +53,9 @@ namespace BarberApp.Application.Services
             var servico = await _servicoRepo.ObterPorIdAsync(servicoId)
                 ?? throw new Exception("Serviço não encontrado.");
 
+            if (servico.DuracaoMinuto is < 1 or > 480)
+                throw new InvalidOperationException("Duração do serviço deve estar entre 1 e 480 minutos.");
+
             var fusoHorario = TimeZoneInfo.FindSystemTimeZoneById(
                 "E. South America Standard Time");
 
@@ -124,11 +127,13 @@ namespace BarberApp.Application.Services
                     barbeiroId,
                     dataHoraUtc);
 
-            var conflito = agendamentosDoDia.Any(a =>
-                a.DataHora < dataHoraUtc.AddMinutes(
-                    servico.DuracaoMinuto) &&
-                dataHoraUtc < a.DataHora.AddMinutes(
-                    servico.DuracaoMinuto));
+            var conflito = agendamentosDoDia
+                .Where(a =>
+                    a.Status == Domain.Enums.StatusAgendamento.Pendente ||
+                    a.Status == Domain.Enums.StatusAgendamento.Confirmado)
+                .Any(a =>
+                    a.DataHora < dataHoraUtc.AddMinutes(servico.DuracaoMinuto) &&
+                    dataHoraUtc < a.DataHora.AddMinutes(a.DuracaoAgendadaMinutos ?? a.Servico!.DuracaoMinuto));
 
             if (conflito)
                 throw new Exception(
@@ -140,6 +145,7 @@ namespace BarberApp.Application.Services
                 servicoId,
                 dataHoraUtc,
                 servico.Preco,
+                servico.DuracaoMinuto,
                 observacao);
 
             await _agendamentoRepo.AdicionarAsync(agendamento);
@@ -230,10 +236,16 @@ namespace BarberApp.Application.Services
             var servico = await _servicoRepo.ObterPorIdAsync(servicoId)
                 ?? throw new Exception("Serviço não encontrado.");
 
+            if (servico.DuracaoMinuto is < 1 or > 480)
+                throw new InvalidOperationException("Duração do serviço deve estar entre 1 e 480 minutos.");
+
+            var inicioDiaUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(data.Date, DateTimeKind.Unspecified), fusoHorario);
+
             var agendamentosDoDia =
                 await _agendamentoRepo.ObterPorBarbeiroEDataAsync(
                     barbeiroId,
-                    dataUtc);
+                    inicioDiaUtc);
 
             var agendamentosAtivos = agendamentosDoDia
                 .Where(a =>
@@ -259,7 +271,7 @@ namespace BarberApp.Application.Services
                 {
                     var inicioAgendamento = a.DataHora;
                     var fimAgendamento = a.DataHora.AddMinutes(
-                        servico.DuracaoMinuto);
+                        a.DuracaoAgendadaMinutos ?? a.Servico!.DuracaoMinuto);
 
                     var fimSlotUtc = slotUtc.AddMinutes(
                         servico.DuracaoMinuto);
