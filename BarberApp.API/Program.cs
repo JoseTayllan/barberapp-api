@@ -109,6 +109,7 @@ builder.Services.AddScoped<AgendamentoService>();
 builder.Services.AddScoped<ClienteService>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<ICadastroUsuarioService, CadastroUsuarioService>();
+builder.Services.AddScoped<IAtualizacaoPerfilService, AtualizacaoPerfilService>();
 builder.Services.AddScoped<PagamentoService>();
 builder.Services.AddScoped<IPaymentService, MockPaymentService>();
 builder.Services.AddMemoryCache();

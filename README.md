@@ -169,7 +169,7 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 
 ### 🔑 Autenticação — `/api/auth`
 
-Cadastros de cliente e barbeiro agora coordenam usuário, role e perfil na mesma transação, confirmada somente em sucesso. Recusas desfazem o novo cadastro sem deixar barbeiro inativo ou assumir perfil Cliente anterior. Após aprovação dos 20 testes/regras, todos passaram sem alteração; suíte completa WSL/PostgreSQL isolado com 378 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. [Implementação, RED/GREEN e limites](docs/api/cadastro-consistencia.md); [estudo offline 23](docs/estudos/23-cadastro-identity-e-perfil.html). Sem migration nova. Diff final aguarda revisão; tratamento global de erros, PUT de perfil, concorrência e commit ambíguo continuam fora deste recorte. Cadastro exige provider relacional e sua própria transação.
+Cadastros de cliente e barbeiro coordenam usuário, role e perfil na mesma transação, confirmada somente em sucesso, publicados pelo mantenedor em `1ae1cb9` após aprovação do diff. Recusas desfazem o novo cadastro sem deixar barbeiro inativo ou assumir perfil Cliente anterior. Os 20 testes/regras passaram sem alteração; gate anterior WSL/PostgreSQL isolado com 378 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. [Implementação, RED/GREEN e limites](docs/api/cadastro-consistencia.md); [estudo offline 23](docs/estudos/23-cadastro-identity-e-perfil.html). Sem migration nova. Tratamento global de erros, PUT de perfil, concorrência e commit ambíguo não foram resolvidos pelo cadastro. Cadastro exige provider relacional e sua própria transação.
 
 | Método | Rota | Acesso | Descrição | Body |
 |---|---|---|---|---|
@@ -190,6 +190,8 @@ Cadastros de cliente e barbeiro agora coordenam usuário, role e perfil na mesma
 ---
 
 ### 👤 Perfil — `/api/perfil`
+
+O PUT agora coordena Identity e domínio na mesma transação e valida o vínculo antes de alterar dados. Após aprovação dos 23 testes/regras, todos passaram sem alteração; suíte completa WSL/PostgreSQL isolado com 401 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. [Implementação e RED/GREEN](docs/api/perfil-atualizacao-consistencia.md); [estudo offline 24](docs/estudos/24-atualizacao-de-perfil-e-consistencia.html). Vínculo obrigatório ausente retorna 400/erros, sem reparo automático; usuário inexistente mantém 404. Admin conserva o legado: PUT ecoa telefone, GET devolve vazio. Sem migration nova; diff final aguarda revisão. Roles combinadas, concorrência e contrato global de erros ficam separados.
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|

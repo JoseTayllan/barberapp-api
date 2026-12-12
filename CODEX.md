@@ -46,7 +46,19 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Atualização de perfil — GREEN em revisão, 12/12/2026
+
+Após publicação de 1ae1cb9, testes do PUT/api/perfil reproduziram a gravação de NomeCompleto no Identity antes de Cliente/Barbeiro. Falhas posteriores deixavam edição parcial; BarbeiroId nulo podia pular domínio e retornar sucesso. ProfileUpdateConsistencyTests/ProfileUpdateApiScenario usam HTTP, stores/repositórios reais e schema exclusivo no PostgreSQL WSL. Recusas por IdentityResult e falhas antes/depois de saves miram entidades Modified do alvo, com flags armadas após seed; snapshots frescos não incluem hashes/senha/tokens/stamps.
+
+Histórico RED focado: 23 casos, 13 aprovados/dez falhos, zero ignorados; completo então com 401 casos, 391 aprovados/dez falhos. Após aprovação do mantenedor, os 23 passaram sem alteração. GREEN completo final: 401 aprovados (22 unitários + 379 integração), zero falhas/ignorados. Build sem erros/avisos e formatação dos cinco C# novos/alterados e dois aprovados de teste/fixture aprovada. Lint global legado continua aberto. Teste SHA256 `2DB599E94C124AB637942F9F2F8082E6CA81F8F86A417C4642AB44AD7FB456FB`; fixture `3C213399D3BD0031B4BE02455FD1A1F4A53BA5B5E7DB832CD45F2CC3221DF53A`. Testes anteriores preservados; asserções de ausência de sucesso antes não atingidas no RED passaram até o fim.
+
+Regra aprovada: Cliente sem perfil e Barbeiro com vínculo nulo/inexistente recebem recusa 400/erros antes de mudar Identity; não criar/adotar perfil automaticamente. Usuário inexistente mantém 404. Admin conserva PUT eco de telefone/GET vazio, sem persistência nova. Identificação usa NameIdentifier e vínculo do usuário carregado; flags de Cliente/Barbeiro vêm somente de claims autenticadas. Campos extras do body/claims adicionais não redirecionam. IAtualizacaoPerfilService/ResultadoAtualizacaoPerfil isolam o contrato; implementação Identity coordena os services existentes e reutiliza ITransacaoCadastroRepository scoped sem acesso direto a EF. Toda a edição só confirma em sucesso; recusa/exceção provoca rollback/limpeza do tracking. Não duplicar transação, encerrar transação alheia ou fingir atomicidade em InMemory. GET, login e PATCH senha preservados; não há migration ou banco Windows alterado.
+
+Revisor não encontrou bloqueadores. Roles combinadas/divergentes, normalização de e-mail, perfil inativo, edições concorrentes, crash, commit ambíguo e contrato global de erros ficam separados. O caso telefone não impõe SQLState ou nova validação. Referência `docs/api/perfil-atualizacao-consistencia.md`, estudo 24 atualizado. Diff final aguarda revisão humana; sem staging, commit/push ou modificação de caches e testes aprovados.
+
 #### Cadastro Identity e perfil — GREEN em revisão, 11/12/2026
+
+Atualização de 12/12/2026: diff aprovado e publicado pelo mantenedor em `1ae1cb9`, sincronizado com o remoto. As referências históricas desta seção a revisão pendente foram atendidas. Próximo recorte separado: consistência do PUT de perfil, começando por testes/RED.
 
 Após publicação de 7ce0941, os cadastros foram especificados para completar usuário, role e perfil ou não acrescentar dados em falha. O mantenedor aprovou os 20 casos e as regras de desfazer totalmente o novo barbeiro quando login falha e de não apropriar automaticamente perfil Cliente anterior. Antes da correção, AuthController gravava Identity/role antes do Cliente e BarbeirosController compensava recusa somente com desativação; ambos ignoravam resultado de AddToRoleAsync.
 

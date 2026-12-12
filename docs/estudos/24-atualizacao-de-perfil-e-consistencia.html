@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>24 — Atualizar o perfil por inteiro</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 800px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code { background: #80808025; padding: 2px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    pre { background: #80808020; padding: 14px; border-radius: 6px; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #80808070; padding: 10px; text-align: left; }
+    details { border: 1px solid #80808070; padding: 14px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 12/12/2026 · Funciona offline</p>
+    <h1>O perfil tem mais de uma gravação</h1>
+    <p class="status"><strong>GREEN confirmado, aguardando revisão do diff.</strong> Você aprovou os 23 testes e a regra para vínculos ausentes. Todos passaram sem alteração. Suíte completa: 401 aprovados, zero falhas/ignorados; build sem erros/avisos e formatação focada aprovada. Sem migration nova ou mudança no banco Windows.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Cadastrar corretamente não resolve toda edição</h2>
+      <p>O estudo 23 agrupou a criação de usuário, role e perfil. Antes desta correção, o PUT /api/perfil ainda seguia seu próprio fluxo: salvava o nome no Identity e depois alterava nome/telefone no Cliente ou Barbeiro. Uma falha no segundo passo deixava duas versões do nome.</p>
+      <table><thead><tr><th>Momento</th><th>Identity</th><th>Perfil de domínio</th></tr></thead><tbody>
+        <tr><td>Antes da edição</td><td>Nome anterior</td><td>Nome e telefone anteriores</td></tr>
+        <tr><td>Primeiro save</td><td>Nome novo</td><td>Ainda anterior</td></tr>
+        <tr><td>Falha no segundo save</td><td>Pode ficar novo</td><td>Pode continuar anterior</td></tr>
+      </tbody></table>
+      <p>A regra que você aprovou é: concluir a edição inteira ou preservar os dados anteriores. Não basta devolver erro depois de confirmar uma parte.</p>
+      <details><summary>Exercício: se o nome mudou nas duas tabelas, mas a operação lançou erro depois do último save, ela está consistente?</summary><p>Os nomes podem estar iguais, mas a operação falhou. A especificação exige preservar o estado anterior na falha, não somente igualdade entre nomes. Por isso testamos também falha depois do save do domínio.</p></details>
+    </section>
+    <section>
+      <h2>Falha retornada e exceção são diferentes</h2>
+      <p>UserManager.UpdateAsync devolve IdentityResult. Uma recusa pode voltar como Succeeded=false, sem exceção. A persistência também pode lançar erro antes ou depois de gravar. São caminhos diferentes e precisam de testes distintos.</p>
+      <p>As falhas controladas miram a entidade que está sendo modificada. Não dependem de “o segundo SaveChanges”, pois essa contagem poderia mudar numa refatoração sem alterar o comportamento esperado.</p>
+      <details><summary>Exercício: por que o teste lê o banco com outro contexto?</summary><p>Para verificar o que ficou persistido, e não apenas o valor de um objeto acompanhado pela requisição. O primeiro objeto pode ter recebido o novo nome na memória mesmo que a gravação seja recusada.</p></details>
+      <details><summary>Exercício: por que testar no PostgreSQL, se InMemory é mais rápido?</summary><p>Porque precisamos observar gravações e rollback de um banco relacional. InMemory pode testar lógica, mas não demonstra essa garantia transacional.</p></details>
+    </section>
+    <section>
+      <h2>Quem escolhe o perfil que será alterado?</h2>
+      <p>O NameIdentifier autenticado identifica o usuário. O e-mail e o BarbeiroId carregados desse usuário determinam o perfil correspondente. Campos extras enviados no body ou claims adicionais de e-mail/BarbeiroId não devem redirecionar a edição para outro perfil.</p>
+      <p>Os testes usam uma role por cenário. Não decidem uma política nova para tokens com várias roles ou com roles diferentes das atuais no banco.</p>
+      <details><summary>Exercício: o body enviou outro BarbeiroId. Podemos usá-lo porque o usuário está autenticado?</summary><p><strong>Não.</strong> Estar autenticado não autoriza editar o perfil de outra pessoa. O vínculo dessa operação vem do usuário carregado pelo identificador autenticado.</p></details>
+    </section>
+    <section>
+      <h2>E se o perfil de domínio estiver ausente?</h2>
+      <p>Para Cliente sem registro correspondente ou Barbeiro com vínculo nulo/inexistente, a regra aprovada é recusar a edição sem mudar o nome no Identity. Não criar nem assumir outro perfil silenciosamente.</p>
+      <p>Isso mudou o comportamento anterior: BarbeiroId nulo podia fazer o controller pular o domínio e devolver 200. Agora vínculo obrigatório ausente recebe 400 com erros; usuário inexistente mantém 404. Você aprovou a regra junto dos testes.</p>
+      <details><summary>Exercício: corrigir a falta de perfil criando um registro automaticamente é uma correção pequena de consistência?</summary><p>Não necessariamente. Envolve associação de identidade, propriedade e reparo de legado. A regra deste incremento é recusar sem alteração parcial; o reparo precisa de fluxo e decisão próprios.</p></details>
+    </section>
+    <section>
+      <h2>Uma caracterização não é uma nova regra ideal</h2>
+      <p>Admin sem perfil Cliente/Barbeiro tem comportamento legado diferente: altera nome no Identity, o PUT ecoa o telefone recebido e o GET retorna telefone vazio. O teste de caracterização preserva esse fluxo sem afirmar que o telefone foi persistido. Melhorar essa jornada fica separado.</p>
+      <p>Também testamos uma entrada que excede o armazenamento: telefone de barbeiro maior que o varchar(20) do banco, sem interceptor de falha. A regra é não deixar edição parcial. Se uma validação futura rejeitar antes de gravar, ela pode cumprir a mesma regra; o teste não obriga nem comprova um SQLState específico.</p>
+    </section>
+    <section>
+      <h2>A correção em partes</h2>
+      <p>O controller passa o identificador autenticado e as flags Cliente/Barbeiro para IAtualizacaoPerfilService. Essas flags vêm de User.IsInRole, nunca de campos livres da requisição. O contrato da Application usa DTOs e ResultadoAtualizacaoPerfil, sem expor EF ou Identity.</p>
+      <p>O service em Infrastructure/Identity lê o usuário e confere seu perfil ou vínculo antes de mudar o nome. Se faltar, devolve uma recusa. Se existir, confere UserManager.UpdateAsync e reutiliza os services de Cliente/Barbeiro para modificar o domínio.</p>
+      <p>O limite transacional já usado no cadastro também agrupa a edição. Não criamos outro mecanismo ou colocamos AppDbContext no controller/service. Todos usam o mesmo contexto scoped; a resposta só chega ao controller após a confirmação.</p>
+      <pre><code>Operação dentro da transação:
+  ler usuário e validar vínculo
+  atualizar Identity e conferir resultado
+  atualizar perfil de domínio
+  construir PerfilResponse
+Confirmar somente se o resultado contém o perfil concluído.</code></pre>
+      <p>Recusa ou exceção não confirma. O descarte da transação desfaz as gravações; a limpeza do tracking evita reutilizar objetos não confirmados. Não fazemos uma gravação compensatória de nome antigo nem criamos perfil para esconder vínculo ausente.</p>
+      <details><summary>Exercício: por que não salvar o nome antigo de volta no Identity quando o domínio falhar?</summary><p>Essa compensação seria outra gravação que também pode falhar. A transação mantém o conjunto não confirmado até a edição terminar; rollback desfaz esse trabalho sem precisar de uma segunda edição compensatória.</p></details>
+      <details><summary>Exercício: limpar o ChangeTracker substitui o rollback?</summary><p><strong>Não.</strong> A limpeza atua nos objetos acompanhados em memória. O rollback atua nas gravações não confirmadas do banco. São responsabilidades diferentes.</p></details>
+      <p>O mecanismo exige banco relacional e transação própria; não promete atomicidade em InMemory nem encerra transação aberta por outro chamador. O nome histórico ITransacaoCadastroRepository foi preservado para reutilizar o contrato existente, sem ampliar a mudança para uma renomeação geral.</p>
+    </section>
+    <section>
+      <h2>Resultados e próximo passo</h2>
+      <p>Os dez REDs mostraram nome novo persistido no Identity em operações que deveriam preservar dados anteriores. Depois da aprovação e implementação, os 23 passaram até o fim, inclusive as asserções posteriores de ausência de sucesso. Os arquivos aprovados e seus hashes permaneceram intactos.</p>
+      <p>GREEN completo WSL/PostgreSQL isolado: 401 aprovados (22 unitários e 379 integração), zero falhas/ignorados. Build e formatação dos arquivos deste incremento aprovados. O lint global legado continua pendente. O revisor não encontrou bloqueadores nem necessidade de testes adicionais neste recorte.</p>
+      <p>Agora você revisa o diff final antes do commit/push, que continuam sob seu controle. Sem mudança no banco Windows, migration ou segredo real. PUTs simultâneos, roles combinadas/divergentes, perfil inativo, normalização de e-mail, crash, commit ambíguo e contrato global de erros continuam fora do recorte. O telefone de Admin continua como dívida de produto caracterizada, sem persistência nova.</p>
+    </section>
+  </main>
+</body>
+</html>

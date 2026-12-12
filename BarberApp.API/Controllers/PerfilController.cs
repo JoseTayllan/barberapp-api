@@ -16,15 +16,18 @@ public class PerfilController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ClienteService _clienteService;
     private readonly BarbeiroService _barbeiroService;
+    private readonly IAtualizacaoPerfilService _atualizacaoPerfilService;
 
     public PerfilController(
         UserManager<ApplicationUser> userManager,
         ClienteService clienteService,
-        BarbeiroService barbeiroService)
+        BarbeiroService barbeiroService,
+        IAtualizacaoPerfilService atualizacaoPerfilService)
     {
         _userManager = userManager;
         _clienteService = clienteService;
         _barbeiroService = barbeiroService;
+        _atualizacaoPerfilService = atualizacaoPerfilService;
     }
 
     [HttpGet]
@@ -60,39 +63,20 @@ public class PerfilController : ControllerBase
     }
 
     [HttpPut]
-    public async Task<IActionResult> AtualizarPerfil([FromBody] AtualizarPerfilRequest request)
+    public async Task<IActionResult> AtualizarPerfil([FromBody] AtualizarPerfilRequest request,
+        CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var user = await _userManager.FindByIdAsync(userId);
+        var resultado = await _atualizacaoPerfilService.AtualizarAsync(userId,
+            User.IsInRole("Cliente"), User.IsInRole("Barbeiro"), request, cancellationToken);
 
-        if (user is null)
+        if (resultado.UsuarioNaoEncontrado)
             return NotFound(new { mensagem = "Usuário não encontrado." });
 
-        // Atualiza ApplicationUser
-        user.NomeCompleto = request.NomeCompleto;
-        var resultado = await _userManager.UpdateAsync(user);
+        if (resultado.Perfil is null)
+            return BadRequest(new { erros = resultado.Erros });
 
-        if (!resultado.Succeeded)
-            return BadRequest(new { erros = resultado.Errors.Select(e => e.Description) });
-
-        // Atualiza entidade vinculada
-        if (User.IsInRole("Cliente"))
-        {
-            await _clienteService.AtualizarAsync(user.Email!, request.NomeCompleto, request.Telefone);
-        }
-        else if (User.IsInRole("Barbeiro") && user.BarbeiroId.HasValue)
-        {
-            await _barbeiroService.AtualizarNomeAsync(user.BarbeiroId.Value, request.NomeCompleto, request.Telefone);
-        }
-
-        var roles = await _userManager.GetRolesAsync(user);
-
-        return Ok(new PerfilResponse(
-            user.Id,
-            user.NomeCompleto,
-            user.Email!,
-            request.Telefone,
-            roles));
+        return Ok(resultado.Perfil);
     }
 
     [HttpPatch("alterar-senha")]

@@ -1,12 +1,22 @@
 # Roadmap — BarberApp API
 
-## Consistência do cadastro — GREEN em revisão, 11/12/2026
+## Atualização do perfil — GREEN em revisão, 12/12/2026
+
+- Cadastro consistente publicado pelo mantenedor em `1ae1cb9`, sincronizado com o remoto; gate anterior com 378 aprovados, zero falhas/ignorados. Sem migration desse incremento.
+- [x] RED aprovado pelo mantenedor: 23 casos, 13 aprovados/dez falhos; completo então com 401, 391 aprovados/dez falhos. Incluída regra de vínculo ausente.
+- [~] Correção validada sem alterar os testes/fixture: transação existente coordena Identity/domínio, vínculo validado antes das mudanças. GREEN final 401 aprovados, zero falhas/ignorados; build e formatação focada aprovados. Diff final aguarda revisão humana antes do commit/push.
+- Regra aprovada: Cliente sem perfil ou Barbeiro com vínculo nulo/inexistente recebe recusa sem mudança parcial nem reparo automático. Vínculo ausente agora retorna 400/erros, usuário inexistente mantém 404; substitui sucesso indevido em BarbeiroId nulo.
+- Admin sem perfil permanece caracterização do comportamento legado, sem impor persistência de telefone. Roles combinadas, conflito entre roles JWT/banco, PUTs concorrentes e política de perfil inativo ficam separados.
+
+Implementação/evidências em `docs/api/perfil-atualizacao-consistencia.md`; estudo offline 24 atualizado. Sem migration, alteração de schema ou operação no banco Windows. Reutiliza o limite transacional scoped do cadastro, exige provider relacional e transação própria.
+
+## Consistência do cadastro — publicada em 1ae1cb9, atualização de 12/12/2026
 
 - Disponibilidade publicada pelo mantenedor em `7ce0941`, sincronizada com o remoto; dez testes aprovados preservados e GREEN anterior de 358 casos. Sem migration dessa correção.
 - [x] Mantenedor aprovou os 20 testes/regras após RED: 12 aprovados/oito falhos; suíte então com 378 casos, 370 aprovados/oito falhos.
-- [~] Implementação validada sem alterar os testes: transação única para usuário/role/perfil, sem desativação compensatória ou apropriação automática de perfil anterior. GREEN completo 378 aprovados, zero falhas/ignorados; build/formatação focada aprovados. Diff final ainda aguarda revisão humana; nenhuma migration nova.
+- [x] Implementação validada sem alterar os testes: transação única para usuário/role/perfil, sem desativação compensatória ou apropriação automática de perfil anterior. GREEN completo anterior 378 aprovados, zero falhas/ignorados; build/formatação focada aprovados. Diff aprovado e publicado pelo mantenedor em 1ae1cb9; nenhuma migration nova.
 - Regras aprovadas: não deixar barbeiro novo inativo em login recusado; não vincular automaticamente perfil Cliente anterior sem Identity. Preservar registros anteriores e contratos de sucesso/barreiras.
-- [ ] Investigar `PUT /api/perfil` separadamente: atualiza Identity antes do domínio e pode deixar nomes divergentes. Este risco não será encerrado pelos testes de cadastro.
+- [~] Investigar `PUT /api/perfil` separadamente: testes do incremento de 12/12 em preparação. O cadastro publicado não encerra esse risco.
 
 Implementação e evidências em `docs/api/cadastro-consistencia.md`; estudo offline 23 em `docs/estudos`. Sem contrato global novo de erro, alteração de schema ou operação no banco Windows. Cadastro exige provider relacional e transação própria; concorrência e commit ambíguo permanecem pendentes. Alinhamento da expiração AuthResponse/TokenService deve ser investigado separadamente.
 
@@ -147,7 +157,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — disponibilidade publicada em 7ce0941; consistência do cadastro em GREEN aguardando revisão do diff`
+**Estado:** `[~] Em andamento — cadastro publicado em 1ae1cb9; consistência da atualização do perfil em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 
