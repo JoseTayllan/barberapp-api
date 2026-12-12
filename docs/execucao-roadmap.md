@@ -1,5 +1,32 @@
 # Execução do roadmap
 
+## 25. Consulta por ID da disponibilidade — GREEN em revisão, 11/12/2026
+
+- Mantenedor aprovou os dez testes e autorizou corrigir a consulta sem alterá-los. Hash antes/depois preservado: `1313C5D8431FDCF4B0F153312D619EF1379D95CA8BD7145C6F254A33475F2D01`.
+- Alteração mínima em três arquivos: contrato ObterPorIdAsync na interface, implementação FirstOrDefaultAsync(d.Id == id) no repositório e troca da chamada no service. Não filtrar Ativo na manutenção por ID; os filtros nas consultas operacionais permanecem. Validação, mutação e persistência existentes reutilizadas, sem renomear o método Atualizar nem introduzir rota/HTTP/migration.
+- GREEN focado WSL: dez aprovados. Suíte completa com PostgreSQL isolado: 358 aprovados (22 unitários + 336 integração), zero falhas/ignorados. Build: zero avisos/erros. Formatter verificado nos três C# alterados e teste aprovado, saída zero. Lint global legado continua pendente, sem nova execução global.
+- Revisor independente somente leitura não encontrou bloqueadores nem justificativa de testes adicionais. Cobertura nova é service/repositório com InMemory em outro contexto; a presença de outros testes PostgreSQL na suíte não comprova SQL ou concorrência desta atualização. Sem teste de autorização HTTP porque não existe endpoint de edição; edições simultâneas ainda sem controle de versão.
+- CODEX/README/ROADMAP e estudo 22 atualizados. Diff/whitespace e ausência de segredos conferidos; caches lscache preexistentes preservados. Sem banco Windows, configurações privadas, staging, commit ou push. Revisão humana do diff final ainda necessária.
+- Esforço: coordenador e um revisor especializado, uma revisão estática, um GREEN focado, uma suíte completa, um build e uma verificação de formatação. Sem retrabalho funcional ou alteração dos testes. Custo monetário/tokens não medidos; reduzir uso mantendo esse escopo de consulta, sem criar endpoint ou testar infraestrutura não alterada neste incremento.
+
+## 24. Identificação na atualização da disponibilidade — somente testes, 11/12/2026
+
+- Após registrar a validação local da duração, retomada da etapa 2 pelo risco de consulta incorreta. `Atualizar(id, ...)` usa ObterPorBarbeiroEDiaAsync(id, default), confundindo ID da disponibilidade com BarbeiroId e fixando Domingo. Não existe endpoint de atualização no controller atual; o recorte permanece no service/repositório existente.
+- Criado DisponibilidadeUpdateTests com dez casos InMemory exclusivos, services/repositórios reais e verificação em outro contexto: sucesso por ID, reativação/desativação, preservação de outras disponibilidades/metadados, recusa de ID inexistente/ID de barbeiro e cinco horários inválidos. Sem alteração de implementação, contrato público ou migration.
+- RED focado WSL: dez casos, um aprovado/nove falhos, zero ignorados; compilação normal. O caso de inexistente passa. Busca retorna não encontrada para IDs válidos e impede atingir validações; ID de barbeiro com domingo é aceito indevidamente. Não atribuir sucesso a asserções posteriores ainda não atingidas. Suíte anterior de 348 não reexecutada nesta fase sem mudança de produção.
+- Material de estudo 22 preparado; testes são a especificação para revisão humana antes da implementação. Preservar filtragem de Ativo nas consultas operacionais; não criar rota de edição, status HTTP ou regra de autorização sem escopo próprio. Nenhum banco local, segredo, cache, staging, commit ou push alterado pelo agente.
+- Esforço: um agente, uma inspeção focada, uma execução de dez testes e verificação de formatação do arquivo novo. Sem delegação ou loops funcionais. Custo monetário/tokens não medidos; manter testes focados no ciclo e reservar a suíte completa para após implementação.
+
+## 23. Publicação e validação local da duração — evidências do mantenedor, 11/12/2026
+
+- Mantenedor aprovou o diff e publicou commit/push `be6ee8a`; somente três caches lscache aparecem modificados após publicação. Não foram incluídos no commit.
+- Conferiu banco/usuário, nove migrations anteriores e zero reservas com duração inválida no serviço. Primeira tentativa de backup falhou por senha não fornecida e gerou arquivo vazio; não foi aceita como backup. Mensagens literais emitidas após o erro não eram evidência. Nova orientação agrupou os comandos e verificações em bloco para interromper em throw.
+- Novo backup custom fora do Git: 31.890 bytes, catálogo legível com 82 entradas, banco esperado e PostgreSQL 15.18. Arquivo vazio anterior não foi usado. Catálogo não prova restauração integral.
+- SQL aplicado pelo mantenedor com ON_ERROR_STOP=1: START TRANSACTION, ALTER TABLE, UPDATE 1, ALTER TABLE, INSERT 0 1, COMMIT; exit code zero. Estrutura posterior confirmou integer nullable sem default, constraint 1–480, migration registrada e contagens 1 total/0 sem duração/0 inválidas.
+- API reiniciada e GET autenticado `/api/agendamentos` executado no Swagger retornou Server response 200 com reserva, mantendo o contrato sem expor duração. Nomes, identificadores e credenciais omitidos neste registro. Evidência recebida por chat, sem leitura do banco/backup pelo agente.
+- Atualizados CODEX/README/ROADMAP, contrato e procedimento. Não repetir os 348 testes anteriores para alteração somente documental; esses resultados permanecem históricos. Sem nova operação no banco, staging/commit/push ou mudanças nos caches. Concorrência manual, restauração completa e crash não foram demonstrados.
+- Próximo risco da etapa 2: Atualizar recebe ID da disponibilidade, mas consulta ObterPorBarbeiroEDiaAsync(id, default). Ainda não há endpoint público de atualização. Preparar regressão do service/repositório sem inventar rota ou alterar contratos; testes e RED precedem aprovação/implementação.
+
 ## 22. Consistência da agenda — GREEN em revisão, 11/12/2026
 
 - Mantenedor aprovou os 27 testes adicionais e autorizou implementação sem alterá-los, mantendo um único commit futuro. SHA256 dos quatro arquivos adicionais e do arquivo dos 27 de sobreposição preservados. Nenhum staging, commit ou push pelo agente.

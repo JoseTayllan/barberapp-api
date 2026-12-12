@@ -1,11 +1,13 @@
 # Roadmap — BarberApp API
 
-## Atualização de 11/12/2026 — riscos adicionais da agenda, GREEN em revisão
+## Atualização de 11/12/2026 — consistência da agenda publicada e validada localmente
 
 - [x] Especificar duração congelada, dia local completo em UTC e admissão concorrente no PostgreSQL. Mantenedor aprovou os 27 adicionais; preservados junto dos 27 de sobreposição anteriores.
 - [x] Definir tratamento dos dados antigos de teste: mantenedor autorizou backfill com duração atual do serviço, explicitamente estimada.
-- [~] Implementação validada: GREEN final 348 aprovados, zero falhas/ignorados; dois testes suplementares da revisão, build sem avisos/erros e formatação focada aprovada. Revisão final do diff/SQL/riscos ainda pendente. Lint global legado permanece aberto.
-- [ ] Mantenedor fará um único commit/push reunindo a sobreposição anterior e estas correções. Não aplicar migration no banco Windows automaticamente.
+- [x] Implementação validada e diff aprovado: GREEN final anterior com 348 aprovados, zero falhas/ignorados; dois testes suplementares da revisão, build sem avisos/erros e formatação focada aprovada. Lint global legado permanece aberto.
+- [x] Mantenedor publicou o único commit `be6ee8a`, reunindo sobreposição e riscos adicionais.
+- [x] Migration local aplicada pelo mantenedor com backup custom de 31.890 bytes e catálogo legível (82 entradas); COMMIT/código zero, coluna/constraint/histórico e uma reserva com duração válida conferidos. GET autenticado `/api/agendamentos` retornou 200 no Swagger. Não comprova restauração completa, crash ou concorrência manual.
+- [~] Atualização da disponibilidade: dez testes aprovados após RED (nove falhos/um aprovado); implementada consulta pelo próprio ID, preservando filtros de Ativo. GREEN final com 358 aprovados, zero falhas/ignorados; build/formatação focada aprovados. Sem rota pública nova ou migration. Diff final aguarda revisão; estudo 22 atualizado.
 
 Especificação em `docs/api/agendamentos-consistencia.md`; estudo offline em `docs/estudos/21-duracao-calendario-e-concorrencia.html`. Proteção somente em memória não atende à disputa entre instâncias. Pagamentos, conflito por cliente e crash permanecem fora deste recorte.
 
@@ -109,7 +111,7 @@ Nenhum segredo permanece em código/configuração versionada; credenciais expos
 
 ## Etapa 1 — ampliar a estratégia de testes
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Em andamento — projeto unitário e integração PostgreSQL existem; cobertura restante ainda não concluída`
 
 **Objetivo:** cobrir as regras centrais da barbearia, não apenas a infraestrutura de autenticação.
 
@@ -135,7 +137,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — cancelamento publicado; sobreposição GREEN em revisão`
+**Estado:** `[~] Em andamento — cancelamento e consistência da agenda publicados; consulta por ID da disponibilidade em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 
@@ -198,7 +200,7 @@ Cada tela do MVP possui os contratos necessários, com autorização e testes; n
 
 ## Etapa 5 — garantir consistência e concorrência no banco
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Parcialmente antecipada — admissão concorrente da agenda publicada em be6ee8a; demais operações ainda pendentes`
 
 **Objetivo:** impedir inconsistências quando requisições concorrentes alteram os mesmos dados.
 

@@ -1,6 +1,6 @@
-# Consistência da agenda — GREEN aguardando revisão do diff
+# Consistência da agenda — publicada e validada localmente
 
-Atualização: 11/12/2026. Complementa `agendamentos-sobreposicao.md`. O mantenedor aprovou os 27 testes adicionais e autorizou a implementação, sem alterá-los. GREEN confirmado; diff final aguarda revisão. Todo o incremento de sobreposição e seus riscos permanece em um único commit futuro, feito pelo mantenedor.
+Atualização: 11/12/2026. Complementa `agendamentos-sobreposicao.md`. O mantenedor aprovou os 27 testes adicionais, a implementação e o diff final; publicou o incremento no único commit `be6ee8a`, sincronizado com o remoto conforme saída fornecida. Migration local e GET autenticado 200 conferidos pelas evidências do mantenedor. Ver registro no procedimento operacional; o código não foi reexecutado pelo agente nesta atualização documental.
 
 ## Comportamentos propostos
 
@@ -47,12 +47,13 @@ Referências técnicas: [locks no PostgreSQL 15](https://www.postgresql.org/docs
 
 ## Gates restantes
 
+Atualização operacional: diff aprovado/publicado em `be6ee8a`; migration aplicada pelo mantenedor com backup e COMMIT, coluna/constraint/histórico conferidos, uma reserva preenchida e nenhum valor inválido. GET autenticado retornou 200 no banco local. Os itens históricos de aplicação pendente abaixo ficam superados por essa evidência; limites de crash, SQL externo e sanitização global permanecem.
+
 Histórico RED em 11/12/2026, WSL e PostgreSQL isolado: **346 casos, 328 aprovados, 18 falhos, zero ignorados**. Nos 27 adicionais, nove passaram e 18 falharam: dez de duração, quatro de calendário, dois de migration e dois de concorrência. Compilaram normalmente; concorrência retornava dois 201, em vez de um 201/um 400.
 
 Após aprovação e implementação, os 55 casos focados passaram e a suíte de 346 também passou. A revisão acrescentou dois testes separados. Inicialmente timeout simulado foi encapsulado pelo provider e não demonstrou exposição; substituímos a simulação no teste suplementar não aprovado por `PostgresException` não transitória. RED: dois falhos por GET livre indevido e mensagem pública com marcador interno fictício. Após correção, 17 casos focados passaram. **GREEN final: 348 aprovados (22 unitários + 326 integração), zero falhas/ignorados. Build sem erros/avisos.**
 
 Formatação final aprovada nos arquivos novos de testes/migration, helper, snapshot, interface e repositório. A verificação dos três arquivos legados alterados ainda acusa whitespace preexistente em AgendamentoService, Agendamento e AppDbContext; não há indicação nas linhas funcionais novas. Não declarar lint global verde. `git diff --check` e inspeção de whitespace dos arquivos novos aprovados.
 
-- Revisar e aprovar o diff final, incluindo os dois testes suplementares, SQL e riscos.
-- Aplicação no banco local exige procedimento separado com backup; nenhum SQL novo foi aplicado neste incremento.
-- Commit/push pertencem ao mantenedor. Conflito por cliente, pagamento/cancelamento concorrente e crash permanecem fora deste recorte.
+- Gates de aprovação do diff, commit/push e aplicação local atendidos por evidência do mantenedor. Preservar o backup; não repetir o SQL.
+- Conflito por cliente, pagamento/cancelamento concorrente, tratamento global de erros e crash permanecem fora deste recorte.

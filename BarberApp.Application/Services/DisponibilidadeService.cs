@@ -52,7 +52,7 @@ namespace BarberApp.Application.Services
         }
         public async Task Atualizar(Guid id, string horarioInicio, string horarioFim, bool ativo)
         {
-            var disponibilidade = await _repository.ObterPorBarbeiroEDiaAsync(id, default)
+            var disponibilidade = await _repository.ObterPorIdAsync(id)
             ?? throw new Exception("Disponibilidade Não encontrada.");
 
             if (!TimeSpan.TryParse(horarioInicio, out var inicio))

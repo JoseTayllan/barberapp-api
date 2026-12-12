@@ -26,6 +26,11 @@
   </header>
   <main>
     <section>
+      <h2>Validação local concluída pelo mantenedor</h2>
+      <p>Após aprovação do diff e publicação de be6ee8a, você criou backup custom válido fora do Git, com 31.890 bytes e catálogo legível, aplicou a migration com COMMIT/código zero e conferiu uma reserva preenchida, zero sem duração e zero inválidas. O GET autenticado retornou 200 no Swagger depois de reiniciar a API. Isso confirma estrutura, preenchimento e leitura local; não é prova de restauração completa, crash ou concorrência manual. As referências desta página à próxima revisão/migration descrevem a etapa anterior, já atendida nesse banco. Não repetir o SQL.</p>
+      <p>O próximo estudo é <a href="22-id-da-disponibilidade-e-consulta.html">22 — Qual registro estamos atualizando?</a>.</p>
+    </section>
+    <section>
       <h2>1. O catálogo muda; a reserva conserva o combinado</h2>
       <p>Uma reserva começa às 10h com duração de 75 minutos: termina às 11h15. Se amanhã o serviço passar a durar 15 minutos, recalcular a reserva antiga com o catálogo abriria indevidamente um horário às 10h15.</p>
       <p>A implementação guarda uma cópia da duração em <code>DuracaoAgendadaMinutos</code>, assim como já fazemos com o preço combinado. O service lê o catálogo do servidor e chama um construtor que valida de 1 a 480 minutos. Novas reservas usam o catálogo atualizado; as anteriores preservam sua duração. Nenhum campo de duração foi acrescentado às respostas HTTP.</p>

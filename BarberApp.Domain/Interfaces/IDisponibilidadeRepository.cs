@@ -5,6 +5,7 @@ namespace BarberApp.Domain.Interfaces;
 
 public interface IDisponibilidadeRepository
 {
+    Task<DisponibilidadeBarbeiro?> ObterPorIdAsync(Guid id);
     Task<IEnumerable<DisponibilidadeBarbeiro>> ObterPorBarbeiroAsync(Guid barbeiroId);
     Task<DisponibilidadeBarbeiro?> ObterPorBarbeiroEDiaAsync(Guid barbeiroId, DiaSemana dia);
     Task AdicionarAsync(DisponibilidadeBarbeiro disponibilidade);

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>22 — Qual registro estamos atualizando?</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 780px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code, pre { background: #80808020; border-radius: 6px; }
+    code { padding: 2px 5px; overflow-wrap: anywhere; }
+    pre { padding: 16px; white-space: pre-wrap; }
+    details { border: 1px solid #80808070; padding: 14px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 11/12/2026 · Funciona offline</p>
+    <h1>O ID da disponibilidade não é o ID do barbeiro</h1>
+    <p class="status"><strong>GREEN, aguardando revisão do diff.</strong> Você aprovou os dez testes; a correção passou sem alterá-los. Suíte final WSL: 358 aprovados, zero falhas/ignorados; build sem erros/avisos e formatação focada aprovada.</p>
+  </header>
+  <main>
+    <section>
+      <h2>De onde continuamos</h2>
+      <p>Você publicou a consistência da agenda em be6ee8a, criou um backup válido, aplicou a migration de duração e confirmou a leitura autenticada com 200. Isso demonstrou a operação local e a consulta. A suíte anterior tinha 348 casos; depois de aprovar os dez deste estudo e implementar a correção, os 358 passaram.</p>
+      <p>O próximo risco já estava na etapa 2: a consulta usada pelo service ao atualizar uma disponibilidade. Não criamos endpoint de atualização: o controller atual oferece somente GET e POST.</p>
+    </section>
+    <section>
+      <h2>O problema</h2>
+      <p>Uma disponibilidade possui seu próprio <code>Id</code>, além de <code>BarbeiroId</code> e <code>DiaSemana</code>. Um barbeiro pode ter várias disponibilidades. Cada registro precisa ser identificado individualmente quando é editado.</p>
+      <p>O método recebe <code>Atualizar(Guid id, ...)</code>, mas antes da correção procurava assim:</p>
+      <pre><code>ObterPorBarbeiroEDiaAsync(id, default)</code></pre>
+      <p>O primeiro argumento dessa consulta é um ID de barbeiro. O segundo é o dia. Neste enum, <code>default(DiaSemana)</code> é zero, que representa domingo. Não significa “qualquer dia”.</p>
+      <p>Consequência anterior: passar o ID correto da disponibilidade retornava “não encontrada”. Passar o ID do barbeiro podia selecionar sua disponibilidade de domingo e editar um registro que não foi identificado pelo chamador.</p>
+      <details><summary>Exercício: um barbeiro tem segunda e sexta cadastradas. Qual ID identifica a edição de sexta?</summary><p>O <strong>Id da disponibilidade de sexta</strong>. O BarbeiroId identifica o profissional, mas não distingue os dois registros.</p></details>
+      <details><summary>Exercício: por que o compilador não detecta essa troca?</summary><p>Ambos os identificadores são Guid. Os tipos são iguais, embora os significados sejam diferentes. Nomes claros, consultas específicas e testes de comportamento ajudam a detectar a troca.</p></details>
+    </section>
+    <section>
+      <h2>A correção em três pontos</h2>
+      <p>Na interface do repositório, acrescentamos um contrato para localizar uma disponibilidade pelo seu próprio ID:</p>
+      <pre><code>Task&lt;DisponibilidadeBarbeiro?&gt; ObterPorIdAsync(Guid id);</code></pre>
+      <p>No repositório, a consulta compara o Id da entidade com o argumento:</p>
+      <pre><code>await _context.DisponibilidadesBarbeiros
+    .FirstOrDefaultAsync(d =&gt; d.Id == id);</code></pre>
+      <p>No service, substituímos a consulta anterior por <code>_repository.ObterPorIdAsync(id)</code>. Se o registro não existir, continua a mesma mensagem de recusa. As validações e o método da entidade continuam responsáveis por rejeitar horários inválidos antes de modificar o objeto.</p>
+      <p>Essa consulta não filtra Ativo porque precisa permitir manutenção e reativação. As consultas que alimentam a agenda continuam filtrando Ativo. Nenhum endpoint, DTO ou migration foi criado.</p>
+      <details><summary>Exercício: por que acrescentar a consulta na interface, em vez de acessar o AppDbContext no service?</summary><p>O service depende do contrato de persistência e coordena o caso de uso. A implementação EF fica no repositório. Isso preserva a divisão de camadas e evita acoplar Application ao banco concreto.</p></details>
+    </section>
+    <section>
+      <h2>As dez regras propostas nos testes</h2>
+      <ol>
+        <li>Editar a disponibilidade pelo próprio ID, mantendo profissional, dia, ID e data de criação.</li>
+        <li>Reativar pelo ID uma disponibilidade inativa.</li>
+        <li>Desativar somente o alvo, sem excluí-lo e sem alterar os demais registros.</li>
+        <li>Recusar um ID inexistente sem modificar dados.</li>
+        <li>Recusar o ID do barbeiro usado no lugar do ID da disponibilidade, mesmo havendo domingo cadastrado.</li>
+        <li>Recusar texto inválido no início.</li>
+        <li>Recusar texto inválido no fim.</li>
+        <li>Recusar início posterior ao fim.</li>
+        <li>Recusar horário negativo.</li>
+        <li>Recusar fim posterior a 24h.</li>
+      </ol>
+      <p>A listagem e a consulta operacional continuam mostrando somente disponibilidades ativas. Uma consulta de manutenção por ID precisa poder localizar uma inativa para reativá-la. Isso não autoriza tratá-la como disponível para agendamentos.</p>
+      <details><summary>Exercício: por que não remover o filtro Ativo da consulta usada pela agenda inteira?</summary><p>Porque as reservas passariam a enxergar períodos desativados. São finalidades diferentes: manutenção localiza o registro pelo ID; consulta operacional só oferece períodos ativos.</p></details>
+    </section>
+    <section>
+      <h2>Como comprovar sem alterar o banco local</h2>
+      <p>Cada teste usa banco InMemory exclusivo, services e repositórios reais. Depois da ação, outro contexto EF lê os dados. Comparamos inclusive registros do mesmo barbeiro em outro dia e de outro barbeiro, para detectar alterações fora do alvo. A fixture é descartada ao final.</p>
+      <p>Isso demonstra o comportamento interno e o uso dos identificadores, mas não valida SQL PostgreSQL, concorrência ou autorização HTTP. Como ainda não existe rota de atualização, não inventamos status HTTP nem uma nova política de acesso neste recorte.</p>
+      <p>No RED, o caso de ID inexistente já passava. As tentativas válidas falhavam em “Disponibilidade Não encontrada”; as validações de horário nem chegavam a ser atingidas. O caso com ID do barbeiro falhava porque a operação não recusava esse ID. Depois da aprovação e correção, os dez passaram até suas asserções finais, incluindo verificação dos dados persistidos em outro contexto.</p>
+      <details><summary>Exercício: se o teste de horário negativo falhou em “não encontrada”, já comprovamos que a validação de horário está errada?</summary><p><strong>Não.</strong> Comprovamos que a busca impede chegar à validação. Após corrigir a identificação, o mesmo teste deve atingir e confirmar a regra já existente da entidade, sem alterar a especificação aprovada.</p></details>
+    </section>
+    <section>
+      <h2>Próximo passo</h2>
+      <p>Agora você revisa o diff final. Os testes aprovados foram preservados, o revisor não encontrou bloqueadores e os gates automatizados passaram. Isso não comprova concorrência de edições, SQL PostgreSQL desta consulta ou autorização para uma futura rota. O próximo commit/push continua sob seu controle, depois da aprovação do diff.</p>
+    </section>
+  </main>
+</body>
+</html>

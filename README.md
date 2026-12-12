@@ -242,6 +242,8 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 | `GET` | `/api/barbeiros/{id}/disponibilidades` | Público | Lista agenda do barbeiro |
 | `POST` | `/api/barbeiros/{id}/disponibilidades` | Admin / Barbeiro | Define agenda por dia |
 
+O fluxo interno de atualização agora localiza a disponibilidade pelo próprio ID, incluindo inativas para reativação. As consultas operacionais continuam retornando somente ativas. Não foi criada rota HTTP de edição. Os dez testes aprovados passaram sem alteração; suíte completa WSL com 358 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. Diff desta correção ainda aguarda revisão. Veja o [estudo 22](docs/estudos/22-id-da-disponibilidade-e-consulta.html) para a diferença entre ID da disponibilidade e ID do barbeiro. Cobertura nova usa InMemory; não comprova concorrência ou autorização de uma futura rota.
+
 **Body POST:**
 ```json
 {
@@ -421,7 +423,7 @@ Troca OAuth e persistência protegida foram implementadas após RED, sem alterar
 - Pagamentos aprovados não podem ser reprocessados
 - E-mail único por usuário no sistema
 
-Detalhes da comparação de intervalos em [sobreposição da agenda](docs/api/agendamentos-sobreposicao.md). Duração congelada, dia de Brasília e admissão concorrente por lock transacional estão implementados, com [GREEN e riscos em revisão](docs/api/agendamentos-consistencia.md): 348 testes aprovados, zero falhas/ignorados. Os 54 casos aprovados foram preservados; dois testes suplementares protegem legado atravessando o dia e erro interno de admissão. A coluna nova exige [migração revisada com backup](docs/operacao/migracao-duracao-agendada.md) antes de usar o modelo recompilado no banco local. Backfill autorizado como estimativa dos dados antigos de teste; banco Windows ainda não atualizado. [Estudo offline 21](docs/estudos/21-duracao-calendario-e-concorrencia.html).
+Detalhes da comparação de intervalos em [sobreposição da agenda](docs/api/agendamentos-sobreposicao.md). Duração congelada, dia de Brasília e admissão concorrente por lock transacional foram publicados em `be6ee8a`, com [GREEN e riscos documentados](docs/api/agendamentos-consistencia.md): 348 testes aprovados no gate anterior, zero falhas/ignorados. Os 54 casos aprovados foram preservados; dois testes suplementares protegem legado atravessando o dia e erro interno de admissão. O mantenedor aplicou a [migration com backup e conferência local](docs/operacao/migracao-duracao-agendada.md): uma reserva preenchida, zero durações nulas/inválidas e GET autenticado 200. Backfill é estimativa dos dados antigos de teste; não executar novamente o SQL nesse banco. Novas instalações ainda exigem migração antes do modelo atualizado. [Estudo offline 21](docs/estudos/21-duracao-calendario-e-concorrencia.html).
 
 ---
 

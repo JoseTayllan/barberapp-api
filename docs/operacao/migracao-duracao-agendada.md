@@ -2,7 +2,18 @@
 
 ## Estado e alcance
 
-Migration `20261211120000_AddDuracaoAgendada`, após aprovação dos 27 testes adicionais da agenda. GREEN automatizado WSL confirmado: 348 aprovados, zero falhas/ignorados; build sem erros/avisos. Isso não é autorização automática de operação no banco local: diff e SQL ainda aguardam revisão. Nenhuma execução deste incremento atualizou o banco Windows da aplicação. O SQL foi preparado a partir das operações da migration e revisado; os testes executaram a migration EF no banco isolado, sem executar este arquivo no banco local.
+Migration `20261211120000_AddDuracaoAgendada`, publicada pelo mantenedor no commit `be6ee8a`, após aprovação do diff e dos testes. GREEN automatizado WSL anterior: 348 aprovados, zero falhas/ignorados; build sem erros/avisos. O mantenedor aplicou o SQL no banco Windows local, por procedimento guiado, e forneceu as evidências abaixo. O agente não acessou credenciais, backup ou banco local para essa operação.
+
+## Validação local relatada — 11/12/2026
+
+- Destino conferido: banco `barberapp`, usuário `postgres`; histórico com as nove migrations anteriores e nenhuma reserva vinculada a duração fora de 1–480.
+- Primeira tentativa de backup falhou por senha não fornecida e produziu arquivo vazio. Textos de sucesso emitidos depois dos erros não foram aceitos como evidência. Esse arquivo não foi usado.
+- Nova tentativa criou backup custom fora do Git, com 31.890 bytes. `pg_restore --list` leu o catálogo: banco esperado, 82 entradas, ferramentas/servidor PostgreSQL 15.18. Catálogo legível não equivale a restauração completa testada.
+- SQL executado com `ON_ERROR_STOP=1`: START TRANSACTION, ALTER TABLE, UPDATE 1, ALTER TABLE, INSERT 0 1, COMMIT; código de saída zero. Uma reserva recebeu a estimativa aprovada; não se recuperou duração histórica desconhecida.
+- Conferência posterior confirmou inteiro anulável sem default, constraint de duração, entrada única da migration, uma reserva total, zero sem duração e zero durações inválidas.
+- API reiniciada; o mantenedor executou GET autenticado `/api/agendamentos` no Swagger, em Server response, e recebeu 200 com a reserva. Contrato de resposta preservado; duração continua interna. Identificadores, nomes e credenciais não são reproduzidos neste registro.
+
+Evidências são as saídas fornecidas pelo mantenedor. A operação local confirmou aplicação, estrutura, preenchimento e leitura; não repetiu manualmente os testes de concorrência, não comprovou restauração completa/crash nem voltou a executar a suíte automatizada. Preservar o backup válido. As instruções abaixo continuam referência para novas instalações; **não repetir o SQL neste banco já migrado**.
 
 SQL a revisar: [20261211120000_AddDuracaoAgendada.sql](../sql/20261211120000_AddDuracaoAgendada.sql). Baseline esperado: `20261024233033_AddPrecoAgendado`, além de todas as migrations anteriores. Conferir o histórico novamente antes de aplicar; uma execução antiga ou o nome da pasta não comprovam o destino atual.
 

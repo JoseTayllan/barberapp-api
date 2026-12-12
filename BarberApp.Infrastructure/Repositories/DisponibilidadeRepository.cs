@@ -15,6 +15,9 @@ public class DisponibilidadeRepository : IDisponibilidadeRepository
         _context = context;
     }
 
+    public async Task<DisponibilidadeBarbeiro?> ObterPorIdAsync(Guid id) =>
+        await _context.DisponibilidadesBarbeiros.FirstOrDefaultAsync(d => d.Id == id);
+
     public async Task<IEnumerable<DisponibilidadeBarbeiro>> ObterPorBarbeiroAsync(Guid barbeiroId) =>
         await _context.DisponibilidadesBarbeiros
             .Where(d => d.BarbeiroId == barbeiroId && d.Ativo)
