@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>23 — Cadastro completo ou nenhum cadastro novo</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 800px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code { background: #80808025; border-radius: 5px; padding: 2px 5px; overflow-wrap: anywhere; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #80808070; padding: 10px; text-align: left; }
+    details { border: 1px solid #80808070; padding: 14px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 11/12/2026 · Funciona offline</p>
+    <h1>Um cadastro tem três peças</h1>
+    <p class="status"><strong>GREEN confirmado, aguardando revisão do diff.</strong> Você aprovou os 20 testes e as duas regras. Todos passaram sem alteração; suíte completa com 378 aprovados, zero falhas/ignorados. Build sem erros/avisos e formatação focada aprovada. Nenhuma migration nova.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Login, permissão e perfil são coisas diferentes</h2>
+      <table><thead><tr><th>Peça</th><th>O que guarda</th><th>Exemplo</th></tr></thead><tbody>
+        <tr><td>Usuário Identity</td><td>Identidade e credencial para autenticar</td><td>ApplicationUser</td></tr>
+        <tr><td>Associação de role</td><td>Papel usado na autorização</td><td>Cliente ou Barbeiro</td></tr>
+        <tr><td>Perfil de domínio</td><td>Dados e vínculo do negócio</td><td>Cliente pelo e-mail; Barbeiro pelo BarbeiroId</td></tr>
+      </tbody></table>
+      <p>Ter uma dessas peças não significa ter um cadastro utilizável. Um usuário pode conseguir fazer login e depois falhar ao reservar porque seu perfil Cliente não existe. Um barbeiro sem a role correta pode existir no banco e não conseguir acessar sua agenda.</p>
+      <details><summary>Exercício: criar o ApplicationUser já cria automaticamente um Cliente?</summary><p><strong>Não.</strong> Neste projeto são entidades diferentes, com gravações explícitas em etapas diferentes. O caso de uso precisa coordená-las.</p></details>
+    </section>
+    <section>
+      <h2>O que encontramos no código</h2>
+      <p>Antes da correção, no registro de cliente a ordem era usuário, role e perfil. No cadastro de barbeiro, perfil, usuário e role. Ambos aguardavam AddToRoleAsync, mas ignoravam o resultado de sucesso ou falha.</p>
+      <p>Se o login do barbeiro era recusado, o controller chamava DesativarAsync. Isso deixava um registro inativo. O comentário falava em deletar, mas o comportamento real era desativar; devemos ler a chamada e seu efeito, não confiar somente no comentário.</p>
+      <details><summary>Exercício: await AddToRoleAsync significa que a role foi atribuída?</summary><p><strong>Não.</strong> Await aguarda o resultado. É preciso conferir <code>IdentityResult.Succeeded</code>. Uma falha pode ser retornada sem lançar exceção.</p></details>
+      <details><summary>Exercício: desativar um barbeiro novo equivale a desfazer o cadastro?</summary><p><strong>Não.</strong> A linha continua no banco, embora possa desaparecer das listagens de ativos. A regra proposta exige que o cadastro recusado não deixe essa sobra nova.</p></details>
+    </section>
+    <section>
+      <h2>A regra que você aprovou</h2>
+      <p>Sucesso deixa as três peças coerentes, preservando os contratos existentes. Falha não retorna sucesso/token e não acrescenta usuário, role ou perfil. Dados anteriores permanecem intactos. No caso de barbeiro, essa regra substitui a compensação atual que somente desativa.</p>
+      <p>Um perfil Cliente anterior sem login não deve ser apropriado automaticamente por um novo registro com o mesmo e-mail. Você aprovou essa regra junto dos testes. Reparo de dados antigos e comprovação de propriedade precisam de um fluxo definido, não de uma associação silenciosa.</p>
+      <details><summary>Exercício: após falhar um cadastro, a listagem pública está vazia. Isso prova que não sobrou perfil?</summary><p><strong>Não.</strong> Ela pode filtrar inativos. O teste precisa consultar também os registros inativos no banco e comparar o estado persistido com o anterior.</p></details>
+    </section>
+    <section>
+      <h2>Por que testar no PostgreSQL</h2>
+      <p>O teste precisa enxergar gravações confirmadas e falhas entre etapas. InMemory não comprova rollback relacional. Usamos banco de testes WSL, schema exclusivo por cenário, stores Identity e repositórios reais. Outro contexto lê o resultado, sem aproveitar apenas objetos que já estavam na memória do pedido.</p>
+      <p>Simulamos a recusa da role pelo resultado do Identity e falhas antes de salvar o usuário ou depois de salvar o perfil. A fixture só arma essas falhas após inicialização e preparação, para não confundir erro de startup com erro de cadastro. Senhas, tokens e identidades dos testes são fictícios.</p>
+      <p>Uma chamada SaveChanges pode ter sua própria transação; isso não torna automaticamente atômicas várias chamadas de um caso de uso. Depois da sua aprovação, implementamos uma transação que agrupa a operação. Os testes exigem o estado final coerente, sem obrigar uma implementação específica.</p>
+      <details><summary>Exercício: por que provocar uma falha depois de um save real do perfil?</summary><p>Para mostrar que validar tudo antes não basta. A falha pode acontecer depois de uma gravação. Precisamos observar se o estado fica parcial e se uma futura correção o preserva de forma coerente.</p></details>
+      <details><summary>Exercício: o interceptor derrubou a inicialização da aplicação. Esse é o RED esperado?</summary><p><strong>Não.</strong> O teste não chegou ao cadastro. Precisamos corrigir a fixture e comprovar que a falha foi acionada na etapa pretendida.</p></details>
+    </section>
+    <section>
+      <h2>Como a correção está dividida</h2>
+      <p>O controller recebe a requisição, aplica as barreiras existentes e delega a <code>ICadastroUsuarioService</code>. O service de cadastro fica em Infrastructure/Identity porque usa UserManager; a Application só conhece seu contrato e DTOs. As operações de Cliente e Barbeiro continuam nos services do domínio.</p>
+      <p>O service confere os resultados de criação do usuário e de atribuição da role. Ao encontrar falha, retorna um ResultadoCadastro sem cadastro concluído. Esse resultado não contém tipos de Identity nem EF no contrato da Application.</p>
+      <p>O repositório de transação mantém o acesso ao AppDbContext na Infrastructure. Ele executa o caso de uso dentro da transação e só chama CommitAsync quando <code>resultado.Sucesso</code> é verdadeiro. Os stores Identity e os repositórios de domínio usam o mesmo contexto scoped, logo as gravações participam dessa mesma transação.</p>
+      <p>Em recusa ou exceção, o descarte assíncrono da transação desfaz o trabalho não confirmado. O token pode ser preparado na memória antes disso, mas só é devolvido ao controller depois de o commit terminar. Se houver falha, não há resposta de cadastro bem-sucedido.</p>
+      <details><summary>Exercício: ChangeTracker.Clear desfaz INSERT já salvo no banco?</summary><p><strong>Não.</strong> Ele desanexa os objetos acompanhados pelo EF. Quem desfaz as gravações não confirmadas é o rollback da transação. Usamos ambos para não reutilizar objetos com estado que não foi confirmado.</p></details>
+      <details><summary>Exercício: por que usar o mesmo contexto scoped no Identity e no domínio?</summary><p>Para que participem da mesma unidade transacional. Começar uma transação em um contexto não inclui automaticamente gravações feitas por outro contexto independente.</p></details>
+      <details><summary>Exercício: por que não executar um Delete do barbeiro se o login falhar?</summary><p>A regra foi implementada com rollback, sem uma segunda operação compensatória que também poderia falhar. Só o trabalho novo da transação é desfeito; registros anteriores permanecem.</p></details>
+      <p>Este caminho exige um provider relacional e uma transação própria. InMemory não passa a oferecer atomicidade por ter o mesmo método. Uma transação externa já aberta é recusada para não confirmar trabalho que pertence a outro chamador.</p>
+    </section>
+    <section>
+      <h2>Resultados e limites</h2>
+      <p>As oito falhas vieram de comparação do estado persistido: dois casos de role recusada, dois de falha após salvar perfil, três recusas/falhas no login de barbeiro e um perfil Cliente anterior sem Identity. Os cenários de sucesso, login e barreiras de acesso passaram; os 358 casos anteriores continuam passando. Os testes compilaram normalmente e chegaram às etapas de falha pretendidas.</p>
+      <p>Como a primeira asserção negativa verifica o banco, no RED as verificações posteriores de ausência de sucesso/token ainda não tinham sido atingidas. Agora os 20 testes passam até o fim, sem alterações no teste ou fixture. Suíte completa: 378 aprovados (22 unitários e 356 de integração), zero falhas/ignorados. Build e formatação do recorte aprovados; o lint global legado continua pendente.</p>
+      <p>Um snapshot ordenado pode mostrar um novo ID antes dos antigos; essa diferença no RED não significava necessariamente que um ID anterior tinha sido modificado. Significava que precisávamos conferir os registros adicionais e a integridade do conjunto.</p>
+      <p>Não estamos criando rota, alterando contratos de sucesso ou escolhendo um novo corpo de erro. Falhas de infraestrutura podem atualmente propagar exceção no TestServer; o teste captura esse desfecho para conferir o banco e a ausência de sucesso. A política global de erros continua separada.</p>
+      <p>Atualização de perfil, cadastros simultâneos, crash, falha de commit com resultado incerto, normalização de e-mails e reparo automático do legado não ficam resolvidos por estes casos. A expiração de oito horas informada no AuthResponse foi preservada; seu alinhamento à configuração do TokenService precisa de estudo separado.</p>
+      <p>O revisor não encontrou bloqueadores. Agora você revisa o diff final, antes do commit/push que continuam sob seu controle. Não alteramos o banco Windows, credenciais ou migrations.</p>
+      <p>Referências opcionais: <a href="https://learn.microsoft.com/en-us/ef/core/saving/transactions">transações no EF Core</a> e <a href="https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.addtoroleasync?view=aspnetcore-10.0">retorno de AddToRoleAsync</a>. O restante desta página funciona sem internet.</p>
+    </section>
+  </main>
+</body>
+</html>

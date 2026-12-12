@@ -3,8 +3,6 @@ using BarberApp.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using BarberApp.Infrastructure.Identity;
 
 namespace BarberApp.API.Controllers;
 
@@ -13,12 +11,12 @@ namespace BarberApp.API.Controllers;
 public class BarbeirosController : ControllerBase
 {
     private readonly BarbeiroService _service;
-    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ICadastroUsuarioService _cadastroService;
 
-    public BarbeirosController(BarbeiroService service, UserManager<ApplicationUser> userManager)
+    public BarbeirosController(BarbeiroService service, ICadastroUsuarioService cadastroService)
     {
         _service = service;
-        _userManager = userManager;
+        _cadastroService = cadastroService;
     }
 
     [HttpGet]
@@ -48,39 +46,13 @@ public class BarbeirosController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult>Criar([FromBody] CriarBarbeiroComLoginRequest request)
+    public async Task<IActionResult> Criar([FromBody] CriarBarbeiroComLoginRequest request, CancellationToken cancellationToken)
     {
-        // 1. Criar a entidade Barbeiro
-        var barbeiro = await _service.CriarAsync(request.NomeCompleto, request.Telefone, request.Foto);
+        var resultado = await _cadastroService.RegistrarBarbeiroAsync(request, cancellationToken);
+        if (resultado.Cadastro is not { } cadastro)
+            return BadRequest(new { mensagem = "Erro ao criar usuário: " + string.Join(", ", resultado.Erros) });
 
-        //2. Criar o ApplicationUser vinculado
-
-        var user = new ApplicationUser
-        {
-            UserName = request.Email,
-            Email = request.Email,
-            NomeCompleto = request.NomeCompleto,
-            BarbeiroId = barbeiro.Id
-        };
-
-        var result = await _userManager.CreateAsync(user, request.Senha);
-
-        if (!result.Succeeded)
-        {
-            // Se falhou, deletar o barbeiro criado para manter a consistência. Se falhou criar o login, desfaz a entidade
-            await _service.DesativarAsync(barbeiro.Id);
-            return BadRequest(new { mensagem = "Erro ao criar usuário: " + string.Join(", ", result.Errors.Select(e => e.Description)) });
-        }
-
-        await _userManager.AddToRoleAsync(user, "Barbeiro");
-
-        return CreatedAtAction(nameof(ObterPorId), new { id = barbeiro.Id },
-         new BarberiroComLoginRespnse(
-            barbeiro.Id,
-            user.Id,
-            barbeiro.Nome,
-            user.Email,
-            barbeiro.Telefone));
+        return CreatedAtAction(nameof(ObterPorId), new { id = cadastro.BarbeiroId }, cadastro);
     }
 
 

@@ -169,6 +169,8 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 
 ### 🔑 Autenticação — `/api/auth`
 
+Cadastros de cliente e barbeiro agora coordenam usuário, role e perfil na mesma transação, confirmada somente em sucesso. Recusas desfazem o novo cadastro sem deixar barbeiro inativo ou assumir perfil Cliente anterior. Após aprovação dos 20 testes/regras, todos passaram sem alteração; suíte completa WSL/PostgreSQL isolado com 378 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. [Implementação, RED/GREEN e limites](docs/api/cadastro-consistencia.md); [estudo offline 23](docs/estudos/23-cadastro-identity-e-perfil.html). Sem migration nova. Diff final aguarda revisão; tratamento global de erros, PUT de perfil, concorrência e commit ambíguo continuam fora deste recorte. Cadastro exige provider relacional e sua própria transação.
+
 | Método | Rota | Acesso | Descrição | Body |
 |---|---|---|---|---|
 | `POST` | `/api/auth/registro` | Público | Cria conta + perfil de cliente | `{ nomeCompleto, email, telefone, password }` |
@@ -242,7 +244,7 @@ Nas tabelas abaixo, **Público** significa “não exige JWT”; a API key globa
 | `GET` | `/api/barbeiros/{id}/disponibilidades` | Público | Lista agenda do barbeiro |
 | `POST` | `/api/barbeiros/{id}/disponibilidades` | Admin / Barbeiro | Define agenda por dia |
 
-O fluxo interno de atualização agora localiza a disponibilidade pelo próprio ID, incluindo inativas para reativação. As consultas operacionais continuam retornando somente ativas. Não foi criada rota HTTP de edição. Os dez testes aprovados passaram sem alteração; suíte completa WSL com 358 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. Diff desta correção ainda aguarda revisão. Veja o [estudo 22](docs/estudos/22-id-da-disponibilidade-e-consulta.html) para a diferença entre ID da disponibilidade e ID do barbeiro. Cobertura nova usa InMemory; não comprova concorrência ou autorização de uma futura rota.
+O fluxo interno de atualização localiza a disponibilidade pelo próprio ID, incluindo inativas para reativação, publicado em `7ce0941` após aprovação do diff. As consultas operacionais continuam retornando somente ativas. Não foi criada rota HTTP de edição. Os dez testes aprovados passaram sem alteração; gate anterior com 358 aprovados, zero falhas/ignorados, build sem avisos/erros e formatação focada aprovada. Veja o [estudo 22](docs/estudos/22-id-da-disponibilidade-e-consulta.html) para a diferença entre ID da disponibilidade e ID do barbeiro. Cobertura nova usa InMemory; não comprova concorrência ou autorização de uma futura rota.
 
 **Body POST:**
 ```json

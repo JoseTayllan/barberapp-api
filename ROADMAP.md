@@ -1,5 +1,15 @@
 # Roadmap — BarberApp API
 
+## Consistência do cadastro — GREEN em revisão, 11/12/2026
+
+- Disponibilidade publicada pelo mantenedor em `7ce0941`, sincronizada com o remoto; dez testes aprovados preservados e GREEN anterior de 358 casos. Sem migration dessa correção.
+- [x] Mantenedor aprovou os 20 testes/regras após RED: 12 aprovados/oito falhos; suíte então com 378 casos, 370 aprovados/oito falhos.
+- [~] Implementação validada sem alterar os testes: transação única para usuário/role/perfil, sem desativação compensatória ou apropriação automática de perfil anterior. GREEN completo 378 aprovados, zero falhas/ignorados; build/formatação focada aprovados. Diff final ainda aguarda revisão humana; nenhuma migration nova.
+- Regras aprovadas: não deixar barbeiro novo inativo em login recusado; não vincular automaticamente perfil Cliente anterior sem Identity. Preservar registros anteriores e contratos de sucesso/barreiras.
+- [ ] Investigar `PUT /api/perfil` separadamente: atualiza Identity antes do domínio e pode deixar nomes divergentes. Este risco não será encerrado pelos testes de cadastro.
+
+Implementação e evidências em `docs/api/cadastro-consistencia.md`; estudo offline 23 em `docs/estudos`. Sem contrato global novo de erro, alteração de schema ou operação no banco Windows. Cadastro exige provider relacional e transação própria; concorrência e commit ambíguo permanecem pendentes. Alinhamento da expiração AuthResponse/TokenService deve ser investigado separadamente.
+
 ## Atualização de 11/12/2026 — consistência da agenda publicada e validada localmente
 
 - [x] Especificar duração congelada, dia local completo em UTC e admissão concorrente no PostgreSQL. Mantenedor aprovou os 27 adicionais; preservados junto dos 27 de sobreposição anteriores.
@@ -137,7 +147,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — cancelamento e consistência da agenda publicados; consulta por ID da disponibilidade em GREEN aguardando revisão do diff`
+**Estado:** `[~] Em andamento — disponibilidade publicada em 7ce0941; consistência do cadastro em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 

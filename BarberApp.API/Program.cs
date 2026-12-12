@@ -97,6 +97,7 @@ builder.Services.AddScoped<IRemocaoConexaoMercadoPagoRepository, ConexaoMercadoP
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IDisponibilidadeRepository, DisponibilidadeRepository>();
 builder.Services.AddScoped<IExcecaoAgendaRepository, ExcecaoAgendaRepository>();
+builder.Services.AddScoped<ITransacaoCadastroRepository, TransacaoCadastroRepository>();
 
 // FluentValidation
 builder.Services.AddValidatorsFromAssemblyContaining<BarberApp.Application.Validators.CriarBarbeiroValidator>();
@@ -107,6 +108,7 @@ builder.Services.AddScoped<ServicoService>();
 builder.Services.AddScoped<AgendamentoService>();
 builder.Services.AddScoped<ClienteService>();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<ICadastroUsuarioService, CadastroUsuarioService>();
 builder.Services.AddScoped<PagamentoService>();
 builder.Services.AddScoped<IPaymentService, MockPaymentService>();
 builder.Services.AddMemoryCache();
