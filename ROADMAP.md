@@ -1,11 +1,21 @@
 # Roadmap — BarberApp API
 
-## Expiração informada no AuthResponse — GREEN aguardando diff, 12/12/2026
+[Abrir o painel visual offline](docs/roadmap.html) — visão por etapas, decisões pendentes, histórico e conteúdo integral. O HTML contém uma fotografia datada deste arquivo; precisa ser atualizado junto dele. Os registros antigos mantêm o contexto de sua época, e não representam automaticamente pendências atuais.
+
+## Autorização da leitura de agendamentos — GREEN aguardando revisão do diff, 12/12/2026
+
+- Problema anterior: GET da lista/detalhe não restringiam roles; havia acesso indevido, parsing sem validação e comparação textual de GUID. Reproduzido em 29 testes: 22 aprovados/sete falhos; completo RED 442, 435 aprovados/sete falhos, nenhum ignorado.
+- [x] Mantenedor aprovou regras e os 29 testes. Contrato em `docs/api/agendamentos-leitura-autorizacao.md`; estudo offline 26.
+- [x] Implementação mínima somente no controller: allowlist Admin/Cliente/Barbeiro, TryParse/Guid.Empty e GUID semântico. Preservados 400 da lista sem vínculo, 403 do detalhe sem vínculo e contratos de autenticação/sucesso/ausência/preços. Horários disponíveis públicos e demais ações intactos.
+- [x] Testes aprovados preservados; GREEN 29 focados e 442 completos (22 unitários + 420 integração), zero falhas/ignorados. Build sem avisos/erros, formatação focada aprovada e revisor independente sem bloqueadores. Lint global legado aberto; sem migration ou banco Windows.
+- [ ] Revisar diff e riscos; commit/push somente pelo mantenedor. Roles combinadas, perfil inativo, revogação, SQL/concorrência e contrato global de erros não são resolvidos por este recorte.
+
+## Expiração informada no AuthResponse — publicada em 2137725, 12/12/2026
 
 - Perfil consistente publicado pelo mantenedor em `d14e679`, sincronizado com o remoto; gate anterior de 401 aprovados, zero falhas/ignorados. Nenhuma migration da correção.
 - [x] Mantenedor aprovou os 12 testes e a regra após RED: completo com 413 casos, 401 aprovados/12 falhos, nenhum ignorado; os 401 anteriores passaram.
 - [x] Correção sem alterar os testes aprovados: TokenGerado reúne JWT e ValidTo do payload; registro/login usam o resultado. GerarToken original preservado por delegação. GREEN: 12 focados e 413 completos aprovados, zero falhas/ignorados; build sem avisos/erros e formatação focada aprovada. Revisor sem bloqueadores.
-- [ ] Revisar e aprovar diff final; commit/push somente pelo mantenedor.
+- [x] Diff aprovado e commit/push realizados pelo mantenedor em `2137725`, sincronizado com o remoto. Os três arquivos .lscache locais permanecem fora do commit.
 - Igualdade exata em UTC aprovada; duração configurada e estrutura do AuthResponse preservadas. A janela auxiliar do teste considera pequeno ajuste de relógio do host, sem tolerância na igualdade principal.
 
 Contrato em `docs/api/autenticacao-expiracao.md`; estudo offline 25. Política de duração, configuração inválida, refresh, revogação, clock skew da API e relógio virtualizado ficam separados.
@@ -167,7 +177,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — perfil publicado em d14e679; expiração informada no AuthResponse em GREEN aguardando revisão do diff`
+**Estado:** `[~] Em andamento — expiração publicada em 2137725; autorização da leitura da agenda em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 
@@ -268,9 +278,9 @@ Fluxos escolhidos estão documentados, testados e não dependem de credenciais f
 
 ## Etapa 7 — definir o escopo de pagamentos
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Em andamento — Mercado Pago escolhido; conexão OAuth e proteção local implementadas; checkout/webhooks e revogação remota pendentes`
 
-**Objetivo:** decidir se o mock atende ao MVP ou se um gateway real será integrado.
+**Objetivo:** completar a integração Mercado Pago escolhida, mantendo pagamentos simulados claramente identificados até validar os gates para pagamentos reais.
 
 ### Decisões confirmadas — 03/10/2026
 
@@ -401,11 +411,11 @@ O backend será considerado pronto quando:
 
 ## Decisões de produto pendentes
 
-1. Pagamento real entra no MVP ou permanece mock?
-2. Onde a API será hospedada?
-3. Refresh token, recuperação de senha e confirmação de email entram no MVP?
-4. Quais telas do frontend já existem e quais contratos exigem?
-5. Quais operações administrativas são indispensáveis?
+1. Mercado Pago Checkout Pro e conta única do dono já foram escolhidos. Faltam validar contrato técnico, idempotência, notificações, conciliação/reembolso e gates de uso real; o fluxo atual de pagamento continua simulado.
+2. Hospedagem ainda indefinida; alvo autorizado é o MVP local, sem deploy automático.
+3. Refresh token, recuperação de senha, confirmação de email, logout com invalidação e bloqueio por tentativas ainda precisam de definição.
+4. Jornadas do frontend foram consultadas em 03/10; falta fechar contratos e validar integração, incluindo a proteção da API key fora do navegador.
+5. Confirmar operações administrativas indispensáveis e regras de pagamento/estado ainda não aprovadas, sem reabrir as regras de preço combinado e elegibilidade já registradas.
 
 As decisões devem ser registradas aqui antes da implementação correspondente.
 

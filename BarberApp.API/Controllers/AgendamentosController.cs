@@ -22,7 +22,7 @@ public class AgendamentosController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize]
+    [Authorize(Roles = "Admin,Cliente,Barbeiro")]
     public async Task<IActionResult> Listar()
     {
         IEnumerable<Agendamento> agendamentos;
@@ -37,7 +37,10 @@ public class AgendamentosController : ControllerBase
             if (barbeiroIdStr is null)
                 return BadRequest(new { mensagem = "Barbeiro não vinculado ao usuário." });
 
-            agendamentos = await _service.ListarPorBarbeiroAsync(Guid.Parse(barbeiroIdStr));
+            if (!Guid.TryParse(barbeiroIdStr, out var barbeiroId) || barbeiroId == Guid.Empty)
+                return Forbid();
+
+            agendamentos = await _service.ListarPorBarbeiroAsync(barbeiroId);
         }
         else
         {
@@ -64,7 +67,7 @@ public class AgendamentosController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize]
+    [Authorize(Roles = "Admin,Cliente,Barbeiro")]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         //! a = Agendamento
@@ -87,7 +90,8 @@ public class AgendamentosController : ControllerBase
         {
             var barbeiroIdStr = User.FindFirstValue("BarbeiroId");
 
-            if (barbeiroIdStr is null || a.BarbeiroId.ToString() != barbeiroIdStr)
+            if (!Guid.TryParse(barbeiroIdStr, out var barbeiroId) ||
+                barbeiroId == Guid.Empty || a.BarbeiroId != barbeiroId)
                 return Forbid();
         }
 

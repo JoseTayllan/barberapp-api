@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>26 · Quem pode ler a agenda?</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,sans-serif;line-height:1.7;background:#111c17;color:#f1f1e6}body{max-width:800px;margin:auto;padding:28px 20px}h1,h2{line-height:1.2}h1{font-size:2.5rem;letter-spacing:-.05em}h2{margin-top:40px;color:#c4e5a8}p,li{color:#c7d3ca}code{background:#ffffff13;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}details{border:1px solid #425848;padding:16px;border-radius:12px;margin:14px 0}summary{cursor:pointer;font-weight:700;color:#c4e5a8}.note{border-left:4px solid #f1cd8f;padding:15px 20px;background:#f1cd8f0a}table{border-collapse:collapse;width:100%}td,th{padding:12px;border-bottom:1px solid #425848;text-align:left}a{color:#c4e5a8}a:focus-visible,summary:focus-visible{outline:3px solid #f1cd8f;outline-offset:5px}@media print{:root{background:white;color:black}p,li{color:black}h2,summary{color:#245528}}
+  </style>
+</head>
+<body>
+  <header><p>BarberApp · Aprendizado ativo · 12/12/2026 · Estudo offline 26</p><h1>Um token válido pode ler tudo?</h1><p class="note" id="status-estudo">Você aprovou as regras e os 29 testes após o RED. Correção mínima implementada, sem alterar os testes: os 29 passaram. Suíte completa com 442 aprovados, zero falhas/ignorados; build sem avisos/erros e formatação focada aprovada. Diff final aguardando sua revisão.</p></header>
+  <main>
+    <h2>Autenticação e autorização são perguntas diferentes</h2>
+    <p>Autenticar verifica a credencial apresentada. Autorizar verifica se aquela identidade pode executar a ação sobre aquele recurso. Um JWT assinado corretamente não significa que seu portador seja Cliente, Barbeiro ou Admin.</p>
+    <p>Antes da correção, o detalhe só restringia usuários reconhecidos como Cliente ou Barbeiro. Quem não entrava nesses blocos podia chegar ao retorno de sucesso. Era preciso delimitar quem tinha permissão para começar essa leitura.</p>
+    <details><summary>Exercício: um token sem role, mas com email de cliente conhecido, deve receber a agenda?</summary><p><strong>Na regra aprovada, não.</strong> Recebe 403. A existência do email não concede a role Cliente. O teste usa email e vínculo conhecidos para provar que essas informações não substituem permissão.</p></details>
+    <h2>Duas verificações complementares</h2>
+    <table><thead><tr><th>Etapa</th><th>Pergunta</th></tr></thead><tbody><tr><td>Role permitida</td><td>Este usuário pode usar a leitura de reservas?</td></tr><tr><td>Propriedade/vínculo</td><td>Esta reserva pertence ao cliente ou atende ao barbeiro autenticado?</td></tr></tbody></table>
+    <p>Admin mantém acesso geral. Cliente vê suas reservas; Barbeiro vê as vinculadas. O teste prepara três reservas com combinações diferentes para conferir os IDs exatos da lista, em vez de aceitar apenas qualquer resposta 200.</p>
+    <details><summary>Exercício: por que uma lista 200 não prova autorização correta?</summary><p>Porque ela pode conter uma reserva de terceiro ou estar vazia indevidamente. Precisamos comparar o conjunto esperado de IDs e conferir o conteúdo da resposta.</p></details>
+    <h2>Identificador não é só uma string</h2>
+    <p>Um GUID com letras em maiúsculas continua identificando o mesmo recurso. Comparar o texto diretamente pode negar uma permissão legítima. Para dados malformados, parsing sem validação pode lançar uma exceção em vez de uma recusa controlada.</p>
+    <p><code>Guid.Parse</code> lança uma exceção quando não consegue converter. <code>Guid.TryParse</code> devolve false nessa situação, permitindo responder 403 antes da consulta. Se a conversão funcionar, ainda precisamos rejeitar <code>Guid.Empty</code> e comparar o identificador convertido com o vínculo da reserva.</p>
+    <details><summary>Exercício: TryParse retornar true já autoriza a leitura?</summary><p><strong>Não.</strong> Ele só confirma que a representação pode virar um GUID. Um GUID de outro barbeiro é válido sintaticamente e continua sem permissão para ler a reserva. O GUID de zeros também tem formato válido, mas foi rejeitado pela regra aprovada.</p></details>
+    <details><summary>Exercício: conhecer o GUID correto permite acessar sem role?</summary><p><strong>Não.</strong> Role e vínculo são verificações separadas. O ID correto sozinho não autoriza a leitura.</p></details>
+    <h2>Preservar contratos também faz parte da correção</h2>
+    <p>A lista de Barbeiro sem claim responde 400; o detalhe responde 403. Preservamos essa diferença neste recorte. Para claim presente malformada ou contendo Guid.Empty (o GUID de zeros), você aprovou 403 sem dados. A mudança de comportamento ficou explícita na especificação.</p>
+    <p>O endpoint de horários disponíveis é uma consulta diferente, que continua fora desta restrição de roles. API key global e JWT nas leituras privadas permanecem com suas barreiras próprias.</p>
+    <details><summary>Exercício: por que não tornar todas as respostas iguais agora?</summary><p>Porque isso ampliaria a alteração de contrato sem necessidade. Primeiro fechamos o vazamento e os vínculos deste recorte; padronização global exige especificação e revisão próprias.</p></details>
+    <h2>Como a correção funciona</h2>
+    <p>O atributo <code>[Authorize(Roles = "Admin,Cliente,Barbeiro")]</code> define as roles aceitas nas duas leituras privadas. Ele não substitui a verificação de propriedade: o controller ainda precisa limitar Cliente às próprias reservas e Barbeiro às vinculadas.</p>
+    <p>Na lista, ausência da claim continua recebendo 400. Se a claim estiver presente, a conversão é validada antes de consultar o repositório. No detalhe, os GUIDs são comparados como identificadores, permitindo letras em maiúsculas. Não há mudança em DTO, preços, migrations ou no endpoint público de horários.</p>
+    <details><summary>Exercício: precisamos criar um serviço novo para essa correção?</summary><p><strong>Não neste recorte.</strong> As decisões HTTP de autorização já estão no controller. O ajuste mínimo corrige a entrada permitida e o vínculo sem alterar os serviços, repositórios ou regras de negócio.</p></details>
+    <h2>Como ler o RED</h2>
+    <p><strong>Resultado observado:</strong> 29 casos focados, 22 aprovados e sete falhos. Completo: 442 casos, 435 aprovados/sete falhos, nenhum ignorado. Todos os 413 anteriores continuam passando. A falha de parsing apareceu como FormatException no TestServer; não foi uma resposta HTTP 500 medida.</p>
+    <p>Um teste esperando 403 e recebendo 200 mostra acesso indevido. Um teste de GUID equivalente esperando 200 e recebendo 403 mostra recusa indevida. Uma FormatException na lista com claim malformada mostra que a validação não controlou essa entrada. Nenhum deles deve ser confundido com falha de compilação ou de inicialização do host.</p>
+    <p>O teste usa dados fictícios e banco InMemory isolado. Isso permite verificar HTTP, autorização e filtros retornados; não certifica SQL, concorrência ou transações do PostgreSQL. Depois da chamada, outro contexto verifica que as reservas continuam intactas.</p>
+    <details><summary>Exercício: os testes precisam falhar todos?</summary><p><strong>Não.</strong> Os casos que descrevem o comportamento correto atual devem passar. O RED exige que as regressões novas falhem pelos motivos certos, preservando as caracterizações válidas.</p></details>
+    <h2>O que o GREEN comprova?</h2>
+    <p>Os mesmos 29 testes agora passam: acesso indevido foi recusado, GUID equivalente aceito e o parsing malformado deixou de escapar como exceção. Os campos, preços, conjuntos de reservas e contratos preservados também passaram nas asserções completas. A suíte total de 442 casos continuou aprovada e os snapshots confirmaram que as leituras não modificaram as três reservas de teste.</p>
+    <p>Isso não fecha todos os riscos de segurança ou persistência. Roles combinadas, divergência entre JWT e banco, perfis inativos, revogação, concorrência e contrato global de erros continuam fora deste incremento. Nenhuma migration, segredo real ou banco Windows foi necessário. A formatação focada passou, mas o lint global ainda tem pendências legadas.</p>
+    <details><summary>Exercício: GREEN significa que podemos fazer merge automaticamente?</summary><p><strong>Não.</strong> Ainda precisamos do diff e dos riscos revisados por você. O objetivo é conseguir explicar por que cada condição existe. Commit, push e merge seguem seus gates próprios.</p></details>
+    <p class="note">Nosso fluxo: testes → RED explicado → sua aprovação → implementação mínima sem alterar a especificação aprovada → GREEN e diff para sua revisão.</p>
+    <p><a href="../roadmap.html">Voltar ao roadmap visual</a> · Esta página funciona offline.</p>
+  </main>
+</body>
+</html>

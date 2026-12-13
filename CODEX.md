@@ -28,6 +28,10 @@ Mesmo quando múltiplos agentes forem solicitados, eles atuam como professores, 
 
 ## Gates permanentes: qualidade, segurança e custo
 
+### Roadmap visual offline
+
+`ROADMAP.md` é a fonte do planejamento. `docs/roadmap.html` oferece uma fotografia datada, autossuficiente e sem dependências externas, com etapas, decisões, histórico e cópia integral da fonte. Ao mudar o roadmap, atualizar também o HTML e sua data/base de referência. Separar evidência histórica de estado atual; não estimar porcentagem de conclusão sem critério nem considerar etapa inteira pronta por um incremento aprovado. Não incluir segredos ou dados privados nesses documentos.
+
 ### Exceção autorizada — execução autônoma do roadmap
 
 Em 03/10/2026, o mantenedor autorizou implementar autonomamente o roadmap usando TDD. Durante esse trabalho, o agente pode escrever testes, confirmar RED, implementar GREEN e refatorar sem solicitar autoria manual a cada passo. Esta exceção se limita ao roadmap e não remove o propósito de aprendizado ativo nem o fluxo humano padrão descrito acima.
@@ -46,7 +50,17 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Leitura da agenda — GREEN em revisão, 12/12/2026
+
+Mantenedor aprovou os 29 testes e regras após o RED; implementação mínima restrita ao AgendamentosController, sem alterar o arquivo aprovado. As duas leituras exigem Admin/Cliente/Barbeiro; a role permite entrar na ação, e propriedade/vínculo continuam limitando os registros. Na lista, preservar 400/mensagem sem claim; claim presente malformada/Guid.Empty recebe 403 antes da consulta. No detalhe, TryParse e comparação de GUID evitam exceção/recusa por representação textual equivalente. Consulta pública de horários, demais ações e DTO/preços preservados.
+
+Regras e evidências em `docs/api/agendamentos-leitura-autorizacao.md`. Testes HTTP em InMemory exclusivo por cenário, credenciais fictícias e estado conferido após leitura; não comprovam SQL/concorrência. Estudo 26 e painel visual acompanham o recorte; nenhuma política nova de roles combinadas, perfis inativos ou revogação foi incorporada. Sem migration, banco Windows ou segredos reais. Revisor independente sem bloqueadores ou risco concreto adicional que exigisse ampliar os testes.
+
+Histórico RED: 29 novos, 22 aprovados/sete falhos; completo WSL/PostgreSQL isolado 442, 435 aprovados/sete falhos, zero ignorados. Os 413 anteriores passaram. GREEN após aprovação: 29/29 focados e 442/442 completos (22 unitários + 420 integração), zero falhas/ignorados. Build sem avisos/erros e formatação focada controller/teste aprovados; lint global legado continua aberto. Teste final preserva SHA256 `60F78F84D0619C2C019C8317379143EFBCF1E29FF0C954D72D2ABB5CA3C11D0F`. Parar para revisão humana do diff antes de considerar o incremento concluído; commit/push somente pelo mantenedor.
+
 #### Expiração do AuthResponse — GREEN em revisão, 12/12/2026
+
+Atualização: mantenedor aprovou o diff e publicou `2137725`, sincronizado com o remoto. O gate de aprovação mencionado no histórico abaixo foi atendido.
 
 Regra e 12 testes aprovados pelo mantenedor. TokenService agora oferece GerarTokenComExpiracao e devolve TokenGerado com o JWT e token.ValidTo, derivado do exp do mesmo payload. Login e cadastro usam esse resultado, sem calcular outra data. GerarToken mantém sua assinatura e delega ao novo método para preservar consumidores. Não alterar assinatura, claims, duração configurada, campos/status HTTP ou a transação do cadastro como efeito colateral desta correção.
 

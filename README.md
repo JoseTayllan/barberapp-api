@@ -2,6 +2,10 @@
 
 > API REST para sistema de agendamento de barbearia — construída com .NET 10, arquitetura em camadas, API key global e autenticação JWT.
 
+[Roadmap visual offline](docs/roadmap.html): etapas, entregas, decisões pendentes e fonte integral em uma página para computador ou celular. Fotografia atualizada junto de [ROADMAP.md](ROADMAP.md).
+
+Recorte atual: [autorização de leitura da agenda](docs/api/agendamentos-leitura-autorizacao.md). Após aprovação das regras e dos 29 testes, correção somente nas duas leituras privadas: roles permitidas, propriedade/vínculo e GUID validado. GREEN focado com os 29 aprovados e completo com 442 aprovados, zero falhas/ignorados, sem alterar os testes. Build sem avisos/erros e formatação focada aprovada; lint global legado segue aberto. Diff final em revisão. Histórico RED e limites no contrato; [estudo offline 26](docs/estudos/26-leitura-da-agenda-e-autorizacao.html).
+
 ---
 
 ## 🚀 Tecnologias
