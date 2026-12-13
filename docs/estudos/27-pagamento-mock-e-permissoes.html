@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>27 · Autorizar antes de processar</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,sans-serif;line-height:1.7;background:#111c17;color:#f1f1e6}body{max-width:800px;margin:auto;padding:28px 20px}h1,h2{line-height:1.2}h1{font-size:2.5rem;letter-spacing:-.05em}h2{margin-top:36px;color:#c4e5a8}p,li{color:#c7d3ca}code{background:#ffffff13;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}details{border:1px solid #425848;padding:16px;border-radius:12px;margin:14px 0}summary{cursor:pointer;font-weight:700;color:#c4e5a8}.note{border-left:4px solid #f1cd8f;padding:15px 20px;background:#f1cd8f0a}a{color:#c4e5a8}a:focus-visible,summary:focus-visible{outline:3px solid #f1cd8f;outline-offset:5px}@media print{:root{background:white;color:black}p,li{color:black}h2,summary{color:#245528}}
+  </style>
+</head>
+<body>
+  <header><p>BarberApp · Aprendizado ativo · 12/12/2026 · Estudo offline 27</p><h1>Autorizar antes de processar.</h1><p class="note" id="resultado">Após sua aprovação da regra e dos 13 testes, a correção passou nos mesmos 13 e na suíte completa de 455 casos, zero falhas/ignorados. Build sem avisos/erros e formatação focada aprovada. Diff final aguardando sua revisão. Todo pagamento deste recorte é fictício.</p></header>
+  <main>
+    <h2>A mesma falha pode ter consequências diferentes</h2>
+    <p>Na leitura da agenda, faltar uma verificação podia expor uma reserva. No pagamento simulado, a mesma estrutura pode chegar a uma gravação e a uma chamada ao gateway. Responder 403 depois dessas operações seria tarde demais.</p>
+    <p>Antes da correção, o código só verificava a propriedade quando encontrava a role Cliente. Um JWT sem essa role pulava o bloco. Autenticação confirma a credencial; a autorização precisa confirmar a permissão e a reserva correta.</p>
+    <details><summary>Exercício: basta testar se a resposta foi403?</summary><p>Não. Também precisamos demonstrar que nenhuma chamada de processamento ocorreu e nenhum pagamento foi gravado. A recusa deve acontecer antes desses efeitos.</p></details>
+    <h2>Por que somente Cliente?</h2>
+    <p>Você delegou a escolha da abordagem. O fluxo atual é o cliente pagar sua própria reserva. Não há necessidade demonstrada de Admin/Barbeiro iniciar pagamento em nome de outro cliente. Por isso escolhemos o acesso mínimo necessário. Se aparecer essa necessidade, faremos um caso de uso próprio com regras claras.</p>
+    <p>A role sozinha não basta: Cliente também precisa ser o dono. Conhecer email, ID de reserva ou vínculo de Barbeiro não concede essa propriedade.</p>
+    <details><summary>Exercício: Admin gerenciar a barbearia significa poder iniciar qualquer pagamento?</summary><p>Não automaticamente. São ações diferentes. A permissão para iniciar pagamento em nome de outro usuário exige uma decisão específica; ela não foi incluída neste recorte.</p></details>
+    <h2>Como observamos uma chamada sem usar dinheiro?</h2>
+    <p>O host de testes usa um gateway simulado que registra as requisições recebidas e devolve um resultado fictício. Chamamos a rota real, passando por autenticação, controller, service e repositórios. Nas recusas, esperamos zero chamadas e zero pagamentos. No sucesso, conferimos o valor enviado e o registro persistido.</p>
+    <p>Essa dependência observável substitui somente o gateway. Ela não decide se o usuário tem permissão: se a API chamá-la indevidamente, o teste deve revelar o problema.</p>
+    <details><summary>Exercício: fazer o gateway negar todas as requisições provaria autorização correta?</summary><p>Não. A chamada indevida já teria acontecido. O teste deve exigir que a API nem chegue ao gateway quando não há permissão.</p></details>
+    <h2>Perfil ausente deve ser uma recusa controlada</h2>
+    <p>O operador <code>!</code> não cria nem valida um objeto. Ele só silencia uma análise do compilador. Se a busca retornar null, acessar <code>cliente!.Id</code> ainda pode lançar exceção. A regra aprovada agora retorna 403 para Cliente sem perfil ou sem email, sem criar perfil automaticamente nem divulgar mensagem interna.</p>
+    <details><summary>Exercício: o <code>!</code> impede NullReferenceException?</summary><p><strong>Não.</strong> É necessário verificar o resultado da consulta antes de usar suas propriedades. A escolha do status faz parte do contrato aprovado.</p></details>
+    <h2>Preservar o que já funciona</h2>
+    <p>Suíte completa no RED: 455 casos, 449 aprovados e seis falhos, nenhum ignorado. Todos os 442 anteriores passaram. A compilação funcionou: falharam as expectativas de autorização que descrevem o comportamento a corrigir.</p>
+    <p>No RED, quatro casos de role não permitida receberam 200 em vez de 403; dois casos sem identificação de Cliente receberam 400 em vez de 403. A comparação de status falhava primeiro e não chegava às asserções de zero chamadas e zero pagamentos. No GREEN, todas foram alcançadas e passaram. A integridade das reservas continua conferida no finally. A fixture começa sem pagamentos; não demonstra preservação de pagamentos anteriores em outros cenários.</p>
+    <h2>O que mudou no código?</h2>
+    <ol><li>O POST recebeu <code>[Authorize(Roles = "Cliente")]</code>, mantendo a autenticação da classe.</li><li>A ação recusa email ausente antes de usá-lo.</li><li>Carrega a reserva e preserva404 se ela não existe para Cliente válido.</li><li>Recusa perfil ausente ou reserva de outro cliente.</li><li>Só depois chama <code>ProcessarAsync</code>. O serviço de preço e o gateway mock ficaram intactos.</li></ol>
+    <p>A condição <code>cliente is null || agendamento.ClienteId != cliente.Id</code> usa curto-circuito: se cliente é null, a primeira parte já é verdadeira e a segunda não é avaliada. Isso permite recusar sem acessar a propriedade de um objeto inexistente.</p>
+    <details><summary>Exercício: por que tirar o bloco condicional de role de dentro da ação?</summary><p>O atributo já exige Cliente. A propriedade da reserva deve ser verificada em todas as chamadas que entram nessa ação, sem um caminho alternativo que possa pular a validação.</p></details>
+    <details><summary>Exercício: os 455 testes aprovados provam pagamentos reais seguros?</summary><p><strong>Não.</strong> Provam os comportamentos exercitados no ambiente de testes. Este incremento usa gateway fictício e não valida conta remota, concorrência de pagamentos ou atomicidade das escritas.</p></details>
+    <p>O preço combinado deve continuar sendo usado quando existe. O fallback dos registros antigos continua exclusivo do mock. Resposta de sucesso mantém os campos e a marca Mock. Aprovar um pagamento fictício não confirma automaticamente o agendamento.</p>
+    <p>Não adicionaremos aqui as regras de prazo e estado do futuro Checkout Pro. Também não estamos provando concorrência, transações PostgreSQL, reembolso ou integração real. Uma mudança pequena é mais fácil de compreender e revisar.</p>
+    <p class="note">O RED foi explicado e você aprovou os testes antes da implementação. A especificação ficou intacta; GREEN confirmado. Agora é sua vez de revisar o diff e os riscos antes do commit/push.</p>
+    <p><a href="../roadmap.html">Voltar ao roadmap visual</a> · Funciona offline.</p>
+  </main>
+</body>
+</html>

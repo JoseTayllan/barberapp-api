@@ -2,13 +2,24 @@
 
 [Abrir o painel visual offline](docs/roadmap.html) — visão por etapas, decisões pendentes, histórico e conteúdo integral. O HTML contém uma fotografia datada deste arquivo; precisa ser atualizado junto dele. Os registros antigos mantêm o contexto de sua época, e não representam automaticamente pendências atuais.
 
-## Autorização da leitura de agendamentos — GREEN aguardando revisão do diff, 12/12/2026
+## Autorização do pagamento simulado — GREEN aguardando revisão do diff, 12/12/2026
+
+- Após cec172e, análise encontrou verificação de propriedade condicionada à role Cliente; outros JWTs chegavam ao service que grava pagamento e chama o gateway mock. Cliente sem perfil provocava exceção capturada como400.
+- Mantenedor delegou a escolha de papéis ao coordenador. Decisão deste recorte: somente Cliente pode iniciar pagamento, sempre da própria reserva. Admin, Barbeiro e roles ausentes/desconhecidas não ganham permissão por conhecer email/ID. Pagamento administrativo exige caso de uso separado.
+- [x] Mantenedor aprovou regra e13 testes após RED; arquivo aprovado preservado. Contrato `docs/api/pagamento-mock-autorizacao.md` e estudo27.
+- [x] Implementação mínima no controller: POST exige Cliente, email presente, perfil e propriedade antes de ProcessarAsync. Perfil/email ausentes recebem403, substituindo400 interno. JSON, preços, mock e404 preservados.
+- Sem dinheiro real, alteração do mock para Checkout Pro, nova regra de prazo/estado, idempotência concorrente ou atomicidade entre saves. Estudo27 e contrato por assunto acompanham os testes.
+- Histórico RED: 13 focados, sete aprovados/seis falhos; completo 455,449 aprovados/seis falhos, nenhum ignorado. Quatro acessos200 por role nãoCliente e dois400 por identificação Cliente ausente, todos esperados403. No GREEN, as asserções de ausência de pagamento/gateway antes não alcançadas passaram.
+- [x] GREEN WSL/PostgreSQL isolado: 13 focados e 455 completos (22 unitários + 433 integração), todos aprovados, zero falhas/ignorados. Build sem avisos/erros e formatação focada aprovada. Revisor independente sem bloqueadores; nenhum teste alterado. Lint global legado separado.
+- [ ] Aprovar diff e riscos; commit/push somente pelo mantenedor. Testes fictícios não validam conta real, SQL/concorrência, transações ou pagamentos prévios.
+
+## Autorização da leitura de agendamentos — publicada em cec172e, 12/12/2026
 
 - Problema anterior: GET da lista/detalhe não restringiam roles; havia acesso indevido, parsing sem validação e comparação textual de GUID. Reproduzido em 29 testes: 22 aprovados/sete falhos; completo RED 442, 435 aprovados/sete falhos, nenhum ignorado.
 - [x] Mantenedor aprovou regras e os 29 testes. Contrato em `docs/api/agendamentos-leitura-autorizacao.md`; estudo offline 26.
 - [x] Implementação mínima somente no controller: allowlist Admin/Cliente/Barbeiro, TryParse/Guid.Empty e GUID semântico. Preservados 400 da lista sem vínculo, 403 do detalhe sem vínculo e contratos de autenticação/sucesso/ausência/preços. Horários disponíveis públicos e demais ações intactos.
 - [x] Testes aprovados preservados; GREEN 29 focados e 442 completos (22 unitários + 420 integração), zero falhas/ignorados. Build sem avisos/erros, formatação focada aprovada e revisor independente sem bloqueadores. Lint global legado aberto; sem migration ou banco Windows.
-- [ ] Revisar diff e riscos; commit/push somente pelo mantenedor. Roles combinadas, perfil inativo, revogação, SQL/concorrência e contrato global de erros não são resolvidos por este recorte.
+- [x] Diff aprovado e commit/push realizados pelo mantenedor em `cec172e`, sincronizado com o remoto. Roles combinadas, perfil inativo, revogação, SQL/concorrência e contrato global de erros não são resolvidos por este recorte.
 
 ## Expiração informada no AuthResponse — publicada em 2137725, 12/12/2026
 
@@ -177,7 +188,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — expiração publicada em 2137725; autorização da leitura da agenda em GREEN aguardando revisão do diff`
+**Estado:** `[~] Em andamento — leitura publicada em cec172e; autorização do pagamento simulado em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 

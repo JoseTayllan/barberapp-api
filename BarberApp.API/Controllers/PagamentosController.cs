@@ -26,25 +26,24 @@ namespace BarberApp.API.Controllers
         }
 
         [HttpPost("{agendamentoId:guid}")]
-        public async Task<IActionResult>Processar (Guid agendamentoId)
+        [Authorize(Roles = "Cliente")]
+        public async Task<IActionResult> Processar(Guid agendamentoId)
         {
             try
             {
-                var email = User.FindFirstValue(ClaimTypes.Email)!;
-                // Valida se o agendamento pertence ao cliente logado
-                if (User.IsInRole("Cliente"))
-                {
-                    var agendamento = await _agendamentoService.ObterPorIdAsync(agendamentoId);
+                var email = User.FindFirstValue(ClaimTypes.Email);
+                if (string.IsNullOrWhiteSpace(email))
+                    return Forbid();
 
-                    if (agendamento is null)
-                        return NotFound(new { mensagem = "Agendamento não encontrado." });
+                var agendamento = await _agendamentoService.ObterPorIdAsync(agendamentoId);
 
-                    var cliente = await _clienteService.ObterPorEmailAsync(email);
+                if (agendamento is null)
+                    return NotFound(new { mensagem = "Agendamento não encontrado." });
 
-                    if (agendamento.ClienteId != cliente!.Id)
-                        return Forbid();
-                }
-                
+                var cliente = await _clienteService.ObterPorEmailAsync(email);
+                if (cliente is null || agendamento.ClienteId != cliente.Id)
+                    return Forbid();
+
                 var pagamento = await _Service.ProcessarAsync(agendamentoId, email);
 
                 return Ok(new

@@ -1,5 +1,7 @@
 # Leitura da agenda — GREEN em revisão
 
+Atualização: diff aprovado e publicado pelo mantenedor em `cec172e`, sincronizado com o remoto. O gate de revisão mencionado no registro anterior está atendido.
+
 Recorte de 12/12/2026, após publicação de `2137725`. Mantenedor aprovou as regras e os 29 testes após o RED. Correção mínima implementada sem alterar os testes aprovados. GREEN focado: **29 aprovados, zero falhas/ignorados**. Completo WSL/PostgreSQL isolado: **442 aprovados (22 unitários + 420 integração), zero falhas/ignorados**. Build explícito sem avisos/erros e formatação focada de controller/teste aprovada. Diff final aguarda aprovação humana.
 
 ## Implementação

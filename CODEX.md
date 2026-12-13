@@ -50,7 +50,21 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Pagamento simulado — GREEN em revisão, 12/12/2026
+
+Após publicação de cec172e, manteve-se TDD para autorização do POST de pagamento mock. Mantenedor delegou a escolha dos papéis; coordenador escolheu somente Cliente, sempre na própria reserva. Mantenedor aprovou a regra e os 13 testes após RED. A correção mínima alterou somente PagamentosController: atributo Cliente no POST, email presente e perfil/propriedade obrigatórios antes de ProcessarAsync. Admin/Barbeiro não recebem permissão implícita para iniciar pagamento por terceiros. Não criar/adotar perfil automaticamente nem usar ! como validação de existência.
+
+Histórico RED focado:13, sete aprovados/seis falhos, zero ignorados. Quatro casos role nãoCliente receberam200vs403; dois casos identificação Cliente ausente400vs403. Testes usam gateway observável fictício, InMemory exclusivo, bootstrap desabilitado, HTTP externo proibido, chaves efêmeras e logs desabilitados. Snapshot de reservas em contexto fresco no finally; no RED, seis casos falhavam antes das asserções de ausência de pagamento/gateway. No GREEN, essas asserções foram alcançadas e passaram; fixture inicia sem pagamentos, sem prova de preservação de pagamentos prévios em outros cenários. Arquivo SHA256 preservado `9B8AD43C08DD2DA4BBA9C89C05D0F0BA4D6EC923B2BBD92120EA977BD1E28C7A`. Revisor independente sem bloqueadores ou novo risco concreto que exigisse ampliar os testes.
+
+Sem segredo real, migration ou banco Windows. Preço combinado, fallback exclusivamente do mock legado, contrato de sucesso,404 e autenticação preservados. Elegibilidade de prazo/estado do Checkout Pro, concorrência, transações, roles combinadas, revogação, tratamento genérico de exceções e pagamentos prévios fora deste teste ficam separados. Contrato `docs/api/pagamento-mock-autorizacao.md`, estudo27 e painel visual acompanham o recorte. Commit/push somente pelo mantenedor após aprovação do diff.
+
+Histórico completo RED: 455 casos, 449 aprovados/seis falhos, zero ignorados. GREEN WSL/PostgreSQL isolado: 13/13 focados e 455/455 completos (22 unitários + 433 integração), zero falhas/ignorados. Build sem avisos/erros. Testes aprovados e anteriores intactos; aguardando revisão humana do diff final.
+
+Formatter verify-no-changes do controller e do teste aprovado, sem edição automática. Lint global legado permanece pendente fora do incremento.
+
 #### Leitura da agenda — GREEN em revisão, 12/12/2026
+
+Atualização: diff aprovado e publicado pelo mantenedor em `cec172e`, sincronizado com o remoto. O gate de revisão abaixo descreve a fase anterior e foi atendido. Os três caches locais permanecem fora do commit.
 
 Mantenedor aprovou os 29 testes e regras após o RED; implementação mínima restrita ao AgendamentosController, sem alterar o arquivo aprovado. As duas leituras exigem Admin/Cliente/Barbeiro; a role permite entrar na ação, e propriedade/vínculo continuam limitando os registros. Na lista, preservar 400/mensagem sem claim; claim presente malformada/Guid.Empty recebe 403 antes da consulta. No detalhe, TryParse e comparação de GUID evitam exceção/recusa por representação textual equivalente. Consulta pública de horários, demais ações e DTO/preços preservados.
 

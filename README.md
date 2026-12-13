@@ -4,7 +4,9 @@
 
 [Roadmap visual offline](docs/roadmap.html): etapas, entregas, decisões pendentes e fonte integral em uma página para computador ou celular. Fotografia atualizada junto de [ROADMAP.md](ROADMAP.md).
 
-Recorte atual: [autorização de leitura da agenda](docs/api/agendamentos-leitura-autorizacao.md). Após aprovação das regras e dos 29 testes, correção somente nas duas leituras privadas: roles permitidas, propriedade/vínculo e GUID validado. GREEN focado com os 29 aprovados e completo com 442 aprovados, zero falhas/ignorados, sem alterar os testes. Build sem avisos/erros e formatação focada aprovada; lint global legado segue aberto. Diff final em revisão. Histórico RED e limites no contrato; [estudo offline 26](docs/estudos/26-leitura-da-agenda-e-autorizacao.html).
+Leitura da agenda publicada em `cec172e`, após aprovação do diff: 29 focados e 442 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/agendamentos-leitura-autorizacao.md) e [estudo26](docs/estudos/26-leitura-da-agenda-e-autorizacao.html).
+
+Recorte atual: [autorização do pagamento simulado](docs/api/pagamento-mock-autorizacao.md). Após aprovação da regra e dos 13 testes, POST passou a exigir Cliente e reserva própria, com perfil/email validados antes do serviço. GREEN: 13 focados e 455 completos aprovados, zero falhas/ignorados, testes intactos; build sem avisos/erros e formatação focada aprovada. Não houve dinheiro real. Diff final em revisão. [Estudo 27](docs/estudos/27-pagamento-mock-e-permissoes.html). Lint global legado continua aberto.
 
 ---
 
