@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>25 — A resposta expira junto com o JWT?</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
+    body { max-width: 800px; margin: auto; padding: 24px; }
+    h1, h2 { line-height: 1.25; }
+    section { margin-block: 28px; }
+    code { background: #80808025; padding: 2px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #80808070; padding: 10px; text-align: left; }
+    details { border: 1px solid #80808070; padding: 14px; border-radius: 8px; margin: 12px 0; }
+    summary { cursor: pointer; font-weight: bold; }
+    .status { border-left: 5px solid #be5037; background: #be503715; padding: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>BarberApp · Aprendizado ativo · 12/12/2026 · Funciona offline</p>
+    <h1>Duas datas para o mesmo token</h1>
+    <p class="status"><strong>GREEN confirmado, diff aguardando sua revisão.</strong> Você aprovou os doze testes e a regra após o RED. A correção passou nos 12 casos focados e nos 413 da solução, sem falhas ou ignorados. Build sem avisos/erros e formatação focada aprovada. Os testes aprovados permaneceram intactos.</p>
+  </header>
+  <main>
+    <section>
+      <h2>O que encontramos</h2>
+      <p>TokenService usa JwtSettings:ExpiracaoHoras para gerar o JWT. Já o registro e o login informam expiraEm usando oito horas fixas. São cálculos separados sobre a mesma informação.</p>
+      <table><thead><tr><th>Configuração</th><th>JWT</th><th>Resposta antes da correção</th></tr></thead><tbody>
+        <tr><td>1 hora</td><td>Agora + 1h</td><td>Agora + 8h</td></tr>
+        <tr><td>8 horas</td><td>Agora + 8h</td><td>Outra leitura do relógio + 8h</td></tr>
+        <tr><td>12 horas</td><td>Agora + 12h</td><td>Agora + 8h</td></tr>
+      </tbody></table>
+      <p>O cliente recebe uma data que pode não corresponder à validade assinada no token. Isso pode confundir a exibição de sessão e as decisões de autenticar novamente.</p>
+      <details><summary>Exercício: com configuração de uma hora, quantas horas de diferença o valor fixo pode informar?</summary><p><strong>Sete horas.</strong> O problema não é escolher uma duração específica, mas descrever corretamente o token que foi emitido.</p></details>
+    </section>
+    <section>
+      <h2>O que significa exp?</h2>
+      <p>O JWT carrega uma claim exp, representada como NumericDate. Ela indica um instante a partir da época Unix, em UTC. A biblioteca usada neste projeto atualmente emite esse valor em segundos inteiros. O formato geral permite representação não inteira; não devemos transformar um detalhe desta emissão numa regra universal de todos os JWTs.</p>
+      <p>A regra aprovada exige que expiraEm represente exatamente o mesmo instante de exp, em UTC. Não há margem de tolerância nessa igualdade. A implementação usa o objeto que emite o token; o teste confere o JWT recebido pelo consumidor.</p>
+      <details><summary>Exercício: basta substituir oito horas pela configuração em cada controller?</summary><p>Isso pode corrigir a duração, mas ainda deixa duas leituras de relógio e possivelmente precisões diferentes. Os testes propõem uma informação coerente com o token efetivamente emitido, inclusive o instante e a precisão observados.</p></details>
+    </section>
+    <section>
+      <h2>Por que os testes usam 1, 8 e 12 horas?</h2>
+      <p>Uma e doze horas expõem o valor fixo, para menos e para mais. Oito horas representa o caso que parecia funcionar, mas ainda pode diferir por frações de segundo ou passagem entre instantes de leitura.</p>
+      <p>São 12 casos: três registros de Cliente e nove logins, combinando Cliente/Barbeiro/Admin com as três durações. O teste também verifica assinatura, emissor, audiência, identificador, roles e o vínculo do barbeiro, sem imprimir token ou chave.</p>
+      <details><summary>Exercício: por que validar a duração do próprio JWT antes de comparar expiraEm?</summary><p>Para conferir a preparação. A factory base usa uma hora. Se o override para doze horas falhar, não podemos chamar isso de bug de expiraEm: primeiro precisamos provar que o token recebeu a configuração pretendida.</p></details>
+    </section>
+    <section>
+      <h2>O relógio também faz parte da preparação</h2>
+      <p>Os testes medem antes e depois da chamada e conferem uma janela de duração. Na primeira execução, o relógio do ambiente recuou entre essas leituras e inverteu os extremos de um caso. Essa falha auxiliar não conta como o RED desejado.</p>
+      <p>Refinamos a janela auxiliar ordenando os extremos e permitindo dois segundos de ajuste do host. A comparação principal entre a data da resposta e exp continua exata. Não usamos sleeps nem dependemos de iat, que o emissor atual não adiciona.</p>
+      <details><summary>Exercício: a margem de dois segundos permite devolver expiraEm dois segundos diferente do token?</summary><p><strong>Não.</strong> A margem só confere que o JWT usa a duração configurada, apesar de pequenos ajustes do relógio. A igualdade entre resposta e token não tem tolerância.</p></details>
+      <p>O relógio não é virtualizado neste recorte. Mudanças arbitrárias de horário e o comportamento de expiração de endpoints protegidos precisam de outro desenho de testes. Um caso de oito horas também pode coincidir raramente no segundo exato; não forçamos uma falha artificial, pois uma e doze horas já mostram o defeito de duração.</p>
+    </section>
+    <section>
+      <h2>Como corrigimos</h2>
+      <p>TokenService agora oferece GerarTokenComExpiracao. Ele constrói e assina o JWT como antes, mas devolve um TokenGerado com Token e ExpiraEm. A data vem de token.ValidTo, que reflete o exp já colocado no payload, inclusive a precisão em segundos desta emissão.</p>
+      <pre><code>return new TokenGerado(
+    new JwtSecurityTokenHandler().WriteToken(token),
+    token.ValidTo);</code></pre>
+      <p>Login e cadastro usam token.Token e token.ExpiraEm para montar AuthResponse. Não recalculam a data nem precisam decodificar a string JWT. O método GerarToken antigo delega ao novo e devolve apenas Token, mantendo compatibilidade. A transação do cadastro e os campos/códigos HTTP continuam os mesmos.</p>
+      <details><summary>Exercício: por que devolver os dois valores juntos?</summary><p>Porque descrevem a mesma emissão. Se cada consumidor calcular sua própria expiração, diferenças de configuração, relógio ou precisão podem voltar. A responsabilidade de definir a validade fica no gerador.</p></details>
+      <details><summary>Exercício: ValidTo renova a sessão ou muda a validade?</summary><p>Não. Aqui ele consulta a validade presente no objeto JWT. A duração continua vindo de JwtSettings:ExpiracaoHoras. Refresh e revogação exigem outro desenho.</p></details>
+      <p>Histórico: 12 erros no RED após assinatura/claims/duração passarem. Após sua aprovação, a implementação fez os mesmos 12 passarem; os 401 anteriores também passaram. O revisor não encontrou bloqueadores. Próximo passo: você revisar o diff antes de considerar a mudança pronta.</p>
+      <p>Sem migration, banco Windows ou credenciais reais. Escolha de duração, configuração inválida, refresh/revogação e clock skew da API não fazem parte deste incremento.</p>
+      <p>Referência opcional: <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a>. O conteúdo desta página funciona offline.</p>
+    </section>
+  </main>
+</body>
+</html>

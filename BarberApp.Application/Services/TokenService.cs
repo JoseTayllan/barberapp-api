@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using BarberApp.Application.DTOs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
@@ -16,6 +17,10 @@ public class TokenService
     }
 
     public string GerarToken(string userId, string email, string nomeCompleto, IList<string> roles, Guid? barbeiroId = null)
+        => GerarTokenComExpiracao(userId, email, nomeCompleto, roles, barbeiroId).Token;
+
+    public TokenGerado GerarTokenComExpiracao(string userId, string email, string nomeCompleto,
+        IList<string> roles, Guid? barbeiroId = null)
     {
         var secretKey = _configuration["JwtSettings:SecretKey"]!;
         var issuer = _configuration["JwtSettings:Issuer"]!;
@@ -46,6 +51,7 @@ public class TokenService
             signingCredentials: credentials
         );
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        // ValidTo reflete o exp do payload, inclusive a precisão usada na emissão.
+        return new TokenGerado(new JwtSecurityTokenHandler().WriteToken(token), token.ValidTo);
     }
 }

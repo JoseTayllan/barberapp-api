@@ -46,7 +46,21 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Expiração do AuthResponse — GREEN em revisão, 12/12/2026
+
+Regra e 12 testes aprovados pelo mantenedor. TokenService agora oferece GerarTokenComExpiracao e devolve TokenGerado com o JWT e token.ValidTo, derivado do exp do mesmo payload. Login e cadastro usam esse resultado, sem calcular outra data. GerarToken mantém sua assinatura e delega ao novo método para preservar consumidores. Não alterar assinatura, claims, duração configurada, campos/status HTTP ou a transação do cadastro como efeito colateral desta correção.
+
+GREEN confirmado no WSL/PostgreSQL isolado: 12/12 focados e 413/413 completos (22 unitários + 391 integração), zero falhas/ignorados; build sem avisos/erros e formatação focada aprovados. O arquivo de testes mantém o hash registrado abaixo. Revisor independente sem bloqueadores. Sem migration, banco Windows ou segredos reais. Diff final aguarda aprovação; o histórico RED abaixo descreve a fase anterior.
+
+Após publicação de d14e679, identificado cálculo independente de expiraEm fixo em oito horas no login e CadastroUsuarioService, enquanto TokenService usa JwtSettings:ExpiracaoHoras. AuthExpirationConsistencyTests propõe igualdade exata em UTC com o exp observado no mesmo JWT, sem mudar campos/status do AuthResponse ou escolher duração nova. São 12 casos: registro de Cliente com 1/8/12 horas e login de Cliente/Barbeiro/Admin com as mesmas durações. Assinatura, issuer/audience/subject/roles/vínculo são verificados, sem imprimir token/chave. Stores reais em schema PostgreSQL WSL exclusivo; não alterar cadastro/perfil aprovados para preparar testes.
+
+Primeira execução mostrou uma janela auxiliar invertida por relógio regressivo; essa falha não foi aceita como RED funcional. Antes da aprovação dos testes, ordenados extremos antes/depois e adicionada margem de dois segundos somente na duração configurada; comparação expiraEm==exp continua exata. Sem sleeps, iat ou virtualização do relógio. Ajustes arbitrários não são cobertos; NumericDate inteiro é comportamento desta emissão, não regra universal do RFC. Oito horas pode coincidir raramente no segundo exato; uma e doze horas reproduzem robustamente a duração fixa.
+
+RED anterior focado: 12 falhos, zero aprovados/ignorados; completo: 413 casos, 401 aprovados/12 falhos, zero ignorados (22 unitários + 391 integração). Todos os anteriores passaram. Diagnóstico detalhado confirmou as 12 falhas na igualdade exata da linha 125, após assinatura/claims/janela passarem. Hash do arquivo `D547C5339404BFD4E7E0D73D7BB1D4414308CA917E72EE5E0061CB52C0735F49`; formatação final aprovada. Implementação começou somente após aprovação humana. Referência `docs/api/autenticacao-expiracao.md`, estudo 25. Configuração inválida, clock skew da API, refresh/revogação e relógio virtualizado fora do recorte.
+
 #### Atualização de perfil — GREEN em revisão, 12/12/2026
+
+Atualização: diff aprovado e publicado pelo mantenedor em `d14e679`, sincronizado com o remoto. As referências históricas desta seção a revisão pendente estão atendidas. Próximo recorte separado: coerência entre expiraEm e validade real do JWT, começando pelos testes.
 
 Após publicação de 1ae1cb9, testes do PUT/api/perfil reproduziram a gravação de NomeCompleto no Identity antes de Cliente/Barbeiro. Falhas posteriores deixavam edição parcial; BarbeiroId nulo podia pular domínio e retornar sucesso. ProfileUpdateConsistencyTests/ProfileUpdateApiScenario usam HTTP, stores/repositórios reais e schema exclusivo no PostgreSQL WSL. Recusas por IdentityResult e falhas antes/depois de saves miram entidades Modified do alvo, com flags armadas após seed; snapshots frescos não incluem hashes/senha/tokens/stamps.
 

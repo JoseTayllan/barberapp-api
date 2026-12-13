@@ -50,8 +50,8 @@ public class AuthController : ControllerBase
             return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
 
         var roles = await _userManager.GetRolesAsync(user);
-        var token = _tokenService.GerarToken(user.Id, user.Email!, user.NomeCompleto, roles, user.BarbeiroId);
+        var token = _tokenService.GerarTokenComExpiracao(user.Id, user.Email!, user.NomeCompleto, roles, user.BarbeiroId);
 
-        return Ok(new AuthResponse(token, user.NomeCompleto, user.Email!, roles, DateTime.UtcNow.AddHours(8)));
+        return Ok(new AuthResponse(token.Token, user.NomeCompleto, user.Email!, roles, token.ExpiraEm));
     }
 }

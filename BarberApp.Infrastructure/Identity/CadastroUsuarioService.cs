@@ -39,9 +39,8 @@ public sealed class CadastroUsuarioService(
 
             await clienteService.CriarAsync(request.NomeCompleto, request.Email, request.Telefone);
             var roles = await userManager.GetRolesAsync(user);
-            var token = tokenService.GerarToken(user.Id, user.Email!, user.NomeCompleto, roles, user.BarbeiroId);
-            var cadastro = new AuthResponse(token, user.NomeCompleto, user.Email!, roles,
-                DateTime.UtcNow.AddHours(8));
+            var token = tokenService.GerarTokenComExpiracao(user.Id, user.Email!, user.NomeCompleto, roles, user.BarbeiroId);
+            var cadastro = new AuthResponse(token.Token, user.NomeCompleto, user.Email!, roles, token.ExpiraEm);
 
             // A resposta só sai da unidade de trabalho depois do commit.
             return new ResultadoCadastro<AuthResponse>(cadastro, Array.Empty<string>());

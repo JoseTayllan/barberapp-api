@@ -1,5 +1,7 @@
 # Atualização de perfil — GREEN aguardando revisão do diff
 
+Atualização de 12/12/2026: mantenedor aprovou o diff e publicou `d14e679`, sincronizado com o remoto. As referências históricas abaixo a revisão/commit pendentes estão atendidas; não houve migration da correção. O recorte seguinte é a expiração informada no AuthResponse.
+
 Recorte de 12/12/2026, após publicação do cadastro consistente em `1ae1cb9`: `PUT /api/perfil` para usuário autenticado com role única Cliente ou Barbeiro. O mantenedor aprovou os 23 testes e a regra para vínculos ausentes após o RED. Implementação validada sem alterar teste/fixture; diff final aguarda revisão antes do commit/push pelo mantenedor.
 
 ## RED e arquivos para revisão

@@ -1,10 +1,20 @@
 # Roadmap — BarberApp API
 
-## Atualização do perfil — GREEN em revisão, 12/12/2026
+## Expiração informada no AuthResponse — GREEN aguardando diff, 12/12/2026
+
+- Perfil consistente publicado pelo mantenedor em `d14e679`, sincronizado com o remoto; gate anterior de 401 aprovados, zero falhas/ignorados. Nenhuma migration da correção.
+- [x] Mantenedor aprovou os 12 testes e a regra após RED: completo com 413 casos, 401 aprovados/12 falhos, nenhum ignorado; os 401 anteriores passaram.
+- [x] Correção sem alterar os testes aprovados: TokenGerado reúne JWT e ValidTo do payload; registro/login usam o resultado. GerarToken original preservado por delegação. GREEN: 12 focados e 413 completos aprovados, zero falhas/ignorados; build sem avisos/erros e formatação focada aprovada. Revisor sem bloqueadores.
+- [ ] Revisar e aprovar diff final; commit/push somente pelo mantenedor.
+- Igualdade exata em UTC aprovada; duração configurada e estrutura do AuthResponse preservadas. A janela auxiliar do teste considera pequeno ajuste de relógio do host, sem tolerância na igualdade principal.
+
+Contrato em `docs/api/autenticacao-expiracao.md`; estudo offline 25. Política de duração, configuração inválida, refresh, revogação, clock skew da API e relógio virtualizado ficam separados.
+
+## Atualização do perfil — publicada em d14e679, 12/12/2026
 
 - Cadastro consistente publicado pelo mantenedor em `1ae1cb9`, sincronizado com o remoto; gate anterior com 378 aprovados, zero falhas/ignorados. Sem migration desse incremento.
 - [x] RED aprovado pelo mantenedor: 23 casos, 13 aprovados/dez falhos; completo então com 401, 391 aprovados/dez falhos. Incluída regra de vínculo ausente.
-- [~] Correção validada sem alterar os testes/fixture: transação existente coordena Identity/domínio, vínculo validado antes das mudanças. GREEN final 401 aprovados, zero falhas/ignorados; build e formatação focada aprovados. Diff final aguarda revisão humana antes do commit/push.
+- [x] Correção validada sem alterar os testes/fixture: transação existente coordena Identity/domínio, vínculo validado antes das mudanças. GREEN final anterior 401 aprovados, zero falhas/ignorados; build e formatação focada aprovados. Diff aprovado e publicado pelo mantenedor em d14e679.
 - Regra aprovada: Cliente sem perfil ou Barbeiro com vínculo nulo/inexistente recebe recusa sem mudança parcial nem reparo automático. Vínculo ausente agora retorna 400/erros, usuário inexistente mantém 404; substitui sucesso indevido em BarbeiroId nulo.
 - Admin sem perfil permanece caracterização do comportamento legado, sem impor persistência de telefone. Roles combinadas, conflito entre roles JWT/banco, PUTs concorrentes e política de perfil inativo ficam separados.
 
@@ -157,7 +167,7 @@ Regras críticas possuem testes de sucesso, falha e limites; a saída confirma t
 
 ## Etapa 2 — corrigir regras e bugs do domínio
 
-**Estado:** `[~] Em andamento — cadastro publicado em 1ae1cb9; consistência da atualização do perfil em GREEN aguardando revisão do diff`
+**Estado:** `[~] Em andamento — perfil publicado em d14e679; expiração informada no AuthResponse em GREEN aguardando revisão do diff`
 
 **Objetivo:** transformar suspeitas observadas na auditoria em testes reproduzíveis e correções pequenas.
 
