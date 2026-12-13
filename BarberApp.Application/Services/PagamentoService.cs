@@ -27,14 +27,14 @@ namespace BarberApp.Application.Services
         public async Task<Pagamento> ProcessarAsync(Guid agendamentoId, string emailCliente)
         {
             var agendamento = await _agendamentoRepo.ObterPorIdAsync(agendamentoId)
-                ?? throw new Exception("Agendamento não encontrado.");
+                ?? throw PagamentoOperacaoException.AgendamentoNaoEncontrado();
 
             if (agendamento.Servico is null)
-                throw new Exception("Serviço do agendamento não encontrado.");
+                throw PagamentoOperacaoException.ServicoNaoEncontrado();
 
             var pagamentoExistente = await _pagamentoRepo.ObterPorAgendamentoAsync(agendamentoId);
             if (pagamentoExistente?.Status == Domain.Enums.StatusPagemento.Aprovado)
-                throw new Exception("Pagamento já processado para este agendamento.");
+                throw PagamentoOperacaoException.JaProcessado();
 
             // Fallback somente do mock legado; não representa preço histórico conhecido.
             var valor = agendamento.PrecoAgendado ?? agendamento.Servico.Preco;

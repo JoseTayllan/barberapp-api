@@ -2,7 +2,16 @@
 
 [Abrir o painel visual offline](docs/roadmap.html) — visão por etapas, decisões pendentes, histórico e conteúdo integral. O HTML contém uma fotografia datada deste arquivo; precisa ser atualizado junto dele. Os registros antigos mantêm o contexto de sua época, e não representam automaticamente pendências atuais.
 
-## Autorização do pagamento simulado — GREEN aguardando revisão do diff, 12/12/2026
+## Sigilo de erros do pagamento simulado — GREEN aguardando revisão do diff, 13/12/2026
+
+- Primeiro recorte da Etapa 3 após c8c97d8: falhas inesperadas não devem divulgar exception.Message no corpo ou nos logs. Recusas esperadas, autenticação, propriedade, sucesso e recusa simulada mantêm os contratos atuais.
+- Compatibilidade: manter400 e envelope JSON com mensagem genérica para falhas internas neste primeiro passo. O status legado continua inadequado para falhas internas e permanece dívida explícita; classificação 500/ProblemDetails e versionamento serão recorte separado, sem encerrar a Etapa 3.
+- [x] Mantenedor aprovou regra e 14 testes em 13/12 após RED focado 14, seis aprovados/oito falhos; completo 469, 461 aprovados/oito falhos, nenhum ignorado.
+- [x] Implementação mínima: tipo com construtor privado e três mensagens conhecidas fixas, service usa esse tipo e controller sanitiza demais falhas. Mensagem aprovada: `Não foi possível processar o pagamento.`. Sem classificação por texto, retry, nova atomicidade/rollback, middleware global ou logs de exceção.
+- [x] Testes aprovados preservados; GREEN WSL/PostgreSQL isolado14 focados e 469 completos aprovados (22 unitários + 447 integração), zero falhas/ignorados. Build sem avisos/erros, formatação focada aprovada e revisor sem bloqueadores. Loop de corpo/headers/logs antes não alcançado passou no GREEN.
+- [ ] Revisar diff e riscos; commit/push somente pelo mantenedor. Não encerrar classificação 500/ProblemDetails, atomicidade ou sigilo de outras rotas/logs de produção. Contrato `docs/api/pagamento-mock-erros.md` e estudo 28 atualizados.
+
+## Autorização do pagamento simulado — publicada em c8c97d8, 12/12/2026
 
 - Após cec172e, análise encontrou verificação de propriedade condicionada à role Cliente; outros JWTs chegavam ao service que grava pagamento e chama o gateway mock. Cliente sem perfil provocava exceção capturada como400.
 - Mantenedor delegou a escolha de papéis ao coordenador. Decisão deste recorte: somente Cliente pode iniciar pagamento, sempre da própria reserva. Admin, Barbeiro e roles ausentes/desconhecidas não ganham permissão por conhecer email/ID. Pagamento administrativo exige caso de uso separado.
@@ -11,7 +20,7 @@
 - Sem dinheiro real, alteração do mock para Checkout Pro, nova regra de prazo/estado, idempotência concorrente ou atomicidade entre saves. Estudo27 e contrato por assunto acompanham os testes.
 - Histórico RED: 13 focados, sete aprovados/seis falhos; completo 455,449 aprovados/seis falhos, nenhum ignorado. Quatro acessos200 por role nãoCliente e dois400 por identificação Cliente ausente, todos esperados403. No GREEN, as asserções de ausência de pagamento/gateway antes não alcançadas passaram.
 - [x] GREEN WSL/PostgreSQL isolado: 13 focados e 455 completos (22 unitários + 433 integração), todos aprovados, zero falhas/ignorados. Build sem avisos/erros e formatação focada aprovada. Revisor independente sem bloqueadores; nenhum teste alterado. Lint global legado separado.
-- [ ] Aprovar diff e riscos; commit/push somente pelo mantenedor. Testes fictícios não validam conta real, SQL/concorrência, transações ou pagamentos prévios.
+- [x] Diff aprovado e commit/push realizados pelo mantenedor em `c8c97d8`, sincronizado com o remoto. Testes fictícios não validam conta real, SQL/concorrência, transações ou pagamentos prévios.
 
 ## Autorização da leitura de agendamentos — publicada em cec172e, 12/12/2026
 
@@ -212,7 +221,7 @@ Cada bug confirmado possui teste de regressão; correções passam sem alterar c
 
 ## Etapa 3 — padronizar o tratamento de erros
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Sigilo do pagamento mock em GREEN aguardando revisão do diff; contratos globais, classificação 500/ProblemDetails e demais rotas pendentes`
 
 **Objetivo:** substituir `try/catch` repetido e exceptions genéricas por um contrato previsível.
 

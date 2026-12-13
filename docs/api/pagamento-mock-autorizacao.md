@@ -1,5 +1,7 @@
 # Autorização do pagamento simulado — GREEN em revisão
 
+Atualização: mantenedor aprovou o diff e publicou `c8c97d8`, sincronizado com o remoto. As referências abaixo a revisão pendente descrevem a fase anterior.
+
 Recorte de 12/12/2026, após publicação de `cec172e`. Mantenedor aprovou a regra e os 13 testes após o RED; correção mínima implementada sem alterar a especificação aprovada. Rota existente: `POST /api/Pagamentos/{agendamentoId}`. Tudo permanece simulado, sem cobrança real ou conta conectada neste recorte. Diff final ainda exige revisão humana.
 
 ## Implementação

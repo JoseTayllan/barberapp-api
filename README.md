@@ -6,7 +6,9 @@
 
 Leitura da agenda publicada em `cec172e`, após aprovação do diff: 29 focados e 442 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/agendamentos-leitura-autorizacao.md) e [estudo26](docs/estudos/26-leitura-da-agenda-e-autorizacao.html).
 
-Recorte atual: [autorização do pagamento simulado](docs/api/pagamento-mock-autorizacao.md). Após aprovação da regra e dos 13 testes, POST passou a exigir Cliente e reserva própria, com perfil/email validados antes do serviço. GREEN: 13 focados e 455 completos aprovados, zero falhas/ignorados, testes intactos; build sem avisos/erros e formatação focada aprovada. Não houve dinheiro real. Diff final em revisão. [Estudo 27](docs/estudos/27-pagamento-mock-e-permissoes.html). Lint global legado continua aberto.
+Autorização do pagamento simulado publicada em `c8c97d8`, após aprovação do diff: 13 focados e 455 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/pagamento-mock-autorizacao.md) e [estudo 27](docs/estudos/27-pagamento-mock-e-permissoes.html).
+
+Primeiro recorte da Etapa 3: [sigilo de erros inesperados no pagamento simulado](docs/api/pagamento-mock-erros.md). Após aprovação da regra e dos 14 testes, recusas conhecidas usam tipo próprio/mensagens fixas e falhas inesperadas recebem mensagem genérica, mantendo 400/envelope legado. GREEN:14 focados e 469 completos aprovados, zero falhas/ignorados, testes intactos; build sem avisos/erros e formatação focada aprovada. Diff final em revisão;500/ProblemDetails exige migração separada. [Estudo28](docs/estudos/28-erros-inesperados-e-compatibilidade.html). Sem conta real. Lint global legado continua aberto.
 
 ---
 

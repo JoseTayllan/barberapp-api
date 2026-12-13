@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>28 · Erros inesperados sem detalhes internos</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,sans-serif;line-height:1.7;background:#111c17;color:#f1f1e6}body{max-width:800px;margin:auto;padding:28px 20px}h1,h2{line-height:1.2}h1{font-size:2.5rem;letter-spacing:-.05em}h2{margin-top:36px;color:#c4e5a8}p,li{color:#c7d3ca}code{background:#ffffff13;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}details{border:1px solid #425848;padding:16px;border-radius:12px;margin:14px 0}summary{cursor:pointer;font-weight:700;color:#c4e5a8}.note{border-left:4px solid #f1cd8f;padding:15px 20px;background:#f1cd8f0a}a{color:#c4e5a8}a:focus-visible,summary:focus-visible{outline:3px solid #f1cd8f;outline-offset:5px}@media print{:root{background:white;color:black}p,li{color:black}h2,summary{color:#245528}}
+  </style>
+</head>
+<body>
+  <header><p>BarberApp · Aprendizado ativo · Atualizado em 13/12/2026 · Estudo offline 28</p><h1>O erro precisa explicar sem expor.</h1><p class="note" id="resultado">Regra e14 testes aprovados por você após o RED. Implementação mínima com os testes intactos:14 focados e 469 completos aprovados, zero falhas/ignorados. Build sem avisos/erros e formatação focada aprovada. Diff final aguardando sua revisão. Todos os diagnósticos da fixture são fictícios.</p></header>
+  <main>
+    <h2>Nem toda exceção é uma recusa de negócio</h2>
+    <p>Suíte completa no RED:469 casos, 461 aprovados/oito falhos, nenhum ignorado. Todos os455 anteriores passaram. Focado:14 casos, seis aprovados/oito falhos. Naquela fase, a implementação permanecia intacta; a correção começou somente após sua aprovação.</p>
+    <p>Pagamento já aprovado é uma recusa conhecida. Uma falha ao consultar ou salvar no repositório, ou uma exceção inesperada do gateway simulado, é outro tipo de situação. O controller atual captura qualquer exceção e devolve sua mensagem ao consumidor.</p>
+    <p>Essa mensagem pode conter detalhes internos. O teste prepara marcadores fictícios no diagnóstico e exige que eles não apareçam no corpo, nos headers ou nos logs capturados. Não usamos segredos reais para demonstrar o problema.</p>
+    <details><summary>Exercício: uma recusa normal do gateway significa que ocorreu uma exceção?</summary><p><strong>Não.</strong> O contrato atual admite um resultado com Sucesso=false. A API devolve200 com pagamento Recusado; essa caracterização deve continuar passando.</p></details>
+    <h2>Por que manter400 neste primeiro passo?</h2>
+    <p>O projeto tem consumidores e uma regra de não romper contratos sem avaliar compatibilidade/versionamento. Por isso a primeira fatia preserva o status 400 e o campo mensagem, mas exige texto genérico para falhas inesperadas: <code>Não foi possível processar o pagamento.</code></p>
+    <p>Isso não transforma400 na classificação correta de uma falha interna. Ele continua uma dívida do contrato legado. O passo posterior de500 com ProblemDetails precisa de seu próprio desenho de migração. Não estamos encerrando a Etapa 3 inteira.</p>
+    <details><summary>Exercício: se o texto foi sanitizado, o tratamento global de erros está pronto?</summary><p>Não. Este recorte protege o fluxo simulado estudado. Classificação de status, formato versionado, outras rotas e observabilidade ainda precisam de testes e revisão.</p></details>
+    <h2>Uma frase igual não torna dois erros iguais</h2>
+    <p>Um pagamento realmente aprovado antes da chamada deve manter sua recusa conhecida. Uma falha interna pode, por coincidência, trazer a mesma frase no diagnóstico. Comparar exception.Message para decidir qual é o caso seria frágil.</p>
+    <p>Um cenário injeta a mesma mensagem da recusa conhecida em uma exceção do repositório e exige a resposta genérica. Outro prepara de verdade um pagamento aprovado e exige a mensagem legada. A implementação futura precisa distinguir tipo ou resultado explícito, em vez de usar o texto como regra de negócio.</p>
+    <details><summary>Exercício: por que não conferir apenas se a mensagem parece amigável?</summary><p>Porque aparência não classifica a origem nem garante estabilidade. Os testes devem separar os fatos: havia um pagamento aprovado ou ocorreu uma falha interna?</p></details>
+    <h2>Provar ausência de log exige ter um capturador ativo</h2>
+    <p>No RED, o registro de controle foi observado antes da comparação que falhou. Isso confirmava a captura ativa, mas a comparação da mensagem pública interrompia o teste antes das verificações de sigilo. Só depois, no GREEN, elas foram alcançadas e passaram.</p>
+    <p>A factory comum desliga os provedores de log para os testes. Um teste que procurasse um segredo numa lista sempre vazia não provaria nada. Aqui registramos um capturador e emitimos um registro de controle conhecido para demonstrar que ele recebeu eventos.</p>
+    <p>O teste também observa o texto formatado, o estado do log e a exceção. Passar uma exceção inteira ao logger pode incluir sua mensagem e causas internas, mesmo se o texto público do log for genérico. No GREEN, as verificações posteriores de corpo, headers e logs foram alcançadas e passaram. A implementação não introduziu logging de exceções.</p>
+    <details><summary>Exercício: uma mensagem HTTP genérica garante que os logs estão seguros?</summary><p><strong>Não.</strong> Corpo HTTP e logs são canais diferentes. A captura de logs precisa ser explícita, com controle positivo e limites claros. Esta fixture não certifica logs de produção.</p></details>
+    <h2>Responder erro não desfaz uma gravação</h2>
+    <p>O fluxo atual pode salvar um pagamento Pendente antes de chamar o gateway. Uma exceção posterior não implica rollback. Esses testes não exigem apagar o pagamento nem provar atomicidade entre as escritas.</p>
+    <p>Por isso a mensagem genérica não recomenda tentar novamente automaticamente. Idempotência, resultado incerto e concorrência exigem outro recorte. As reservas continuam sendo conferidas em contexto fresco para detectar mudanças fora da finalidade da chamada.</p>
+    <details><summary>Exercício: receber uma resposta de erro prova que nada foi persistido?</summary><p><strong>Não.</strong> É preciso entender a ordem das operações e o limite transacional. Sigilo da resposta e atomicidade são propriedades diferentes.</p></details>
+    <h2>Como o código distingue os casos agora?</h2>
+    <p>PagamentoOperacaoException é uma classe selada com construtor privado. As três fábricas criam apenas mensagens fixas: agendamento inexistente, serviço inexistente e pagamento já processado. O service usa essas fábricas em vez de lançar Exception genérica nesses pontos.</p>
+    <p>O controller primeiro captura o tipo conhecido e mantém seu texto. O catch geral vem depois e devolve somente a mensagem genérica aprovada. Ele não usa Message nem registra a exceção original. A falha técnica que contém a frase de duplicado não pertence ao tipo conhecido, portanto recebe a resposta genérica.</p>
+    <details><summary>Exercício: usar ex.Message voltou a ser seguro em qualquer catch?</summary><p><strong>Não.</strong> A captura conhecida recebe um tipo selado que só pode ser criado pelas fábricas de mensagens fixas. Uma Exception arbitrária continua podendo carregar detalhes internos e não deve ser devolvida ao consumidor.</p></details>
+    <details><summary>Exercício: por que o construtor do novo tipo é privado?</summary><p>Para impedir que qualquer chamada comum crie esse tipo com um texto arbitrário. As fábricas tornam explícitos os motivos e os textos permitidos. Adicionar uma recusa futura exige uma decisão clara no código e na especificação.</p></details>
+    <p>O GREEN completo em 13/12 teve 469 aprovados:22 unitários e447 de integração. Isso não certifica logs de produção, outras rotas ou rollback.400 permanece por compatibilidade;500/ProblemDetails é uma migração futura.</p>
+    <p class="note">Os testes foram aprovados antes da implementação e permaneceram intactos. GREEN confirmado. Agora você revisa o diff e os riscos; commit/push seguem sob seu controle.</p>
+    <p><a href="../roadmap.html">Voltar ao roadmap visual</a> · Funciona offline.</p>
+  </main>
+</body>
+</html>

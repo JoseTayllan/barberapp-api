@@ -56,9 +56,13 @@ namespace BarberApp.API.Controllers
 
                 });
             }
-            catch (Exception ex)
+            catch (PagamentoOperacaoException ex)
             {
                 return BadRequest(new { Mensagem = ex.Message });
+            }
+            catch (Exception)
+            {
+                return BadRequest(new { Mensagem = "Não foi possível processar o pagamento." });
             }
         }
     }

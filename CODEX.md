@@ -50,7 +50,21 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Sigilo de erros do pagamento — GREEN em revisão, 13/12/2026
+
+Após c8c97d8, iniciado primeiro recorte da Etapa 3. Em 13/12, mantenedor aprovou a regra e os 14 testes. Implementação usa PagamentoOperacaoException selada, construtor privado e três fábricas de mensagens fixas para recusas conhecidas. PagamentoService lança esse tipo; o controller preserva essas mensagens e responde apenas `Não foi possível processar o pagamento.` na captura geral. Não classificar por exception.Message nem aceitar mensagem arbitrária no novo tipo.
+
+A migração para 500/ProblemDetails exige compatibilidade/versionamento separado;400 interno continua dívida explícita. Mantidos autorização,404,200, preço/mock e gravações existentes. Nenhum middleware global, pacote, DI, migration ou log da exceção introduzido. Revisor independente sem bloqueadores ou risco concreto adicional que exigisse ampliar a matriz.
+
+Captura de logs tem ILoggerProvider efetivamente registrado e controle positivo; ClearProviders sozinho tornaria a prova de ausência vazia. Testes usam marcadores fictícios, gateway/repositório de teste e InMemory exclusivo, sem contas/segredos reais ou HTTP externo. Corpo/headers/logs são canais distintos. Não impor rollback/zero pagamentos numa exceção depois do primeiro save; atomicidade, idempotência e concorrência ficam separados. Fonte/limites em `docs/api/pagamento-mock-erros.md`, estudo 28 e painel visual.
+
+Histórico RED focado: 14, seis aprovados/oito falhos, zero ignorados; completo 469, 461 aprovados/oito falhos. No GREEN, as verificações posteriores de sigilo de corpo/headers/logs foram alcançadas e passaram, incluindo a falha técnica com mesma frase do duplicado real. Isso não certifica logs de produção ou outras rotas. Hash do arquivo aprovado preservado: `37AD6299AD8211A6685C2F79AE7BB6383F4AF67AEC4C669911543243F7F5DA97`.
+
+GREEN WSL/PostgreSQL isolado: 14 focados e 469 completos aprovados (22 unitários + 447 integração), zero falhas/ignorados; build sem avisos/erros e formatação dos três arquivos de produção e teste aprovada. Nenhum teste alterado. Aguardar aprovação humana do diff final e riscos; commit/push somente pelo mantenedor. Lint global legado continua separado.
+
 #### Pagamento simulado — GREEN em revisão, 12/12/2026
+
+Atualização: diff aprovado e publicado pelo mantenedor em `c8c97d8`, sincronizado com o remoto. O gate de revisão mencionado no histórico abaixo foi atendido; somente os três caches locais continuam modificados fora do commit.
 
 Após publicação de cec172e, manteve-se TDD para autorização do POST de pagamento mock. Mantenedor delegou a escolha dos papéis; coordenador escolheu somente Cliente, sempre na própria reserva. Mantenedor aprovou a regra e os 13 testes após RED. A correção mínima alterou somente PagamentosController: atributo Cliente no POST, email presente e perfil/propriedade obrigatórios antes de ProcessarAsync. Admin/Barbeiro não recebem permissão implícita para iniciar pagamento por terceiros. Não criar/adotar perfil automaticamente nem usar ! como validação de existência.
 
