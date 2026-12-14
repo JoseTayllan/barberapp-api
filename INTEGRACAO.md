@@ -1,6 +1,6 @@
 # Integração BarberApp — backend ↔ frontend
 
-Revisão compartilhada: **INT-001 / 13/12/2026**. Este arquivo existe na raiz dos dois repositórios. A cópia inicial tem conteúdo idêntico; **não há sincronização automática de arquivos nem de conversas**.
+Revisão **INT-002 / 13/12/2026**. Cópia backend reconciliada com a resposta WEB-001 do frontend e acrescida da conferência local. A cópia frontend ainda precisa receber INT-002; não há sincronização automática entre arquivos ou conversas.
 
 ## Como as duas seções trabalham
 
@@ -19,11 +19,11 @@ Responder na mesma entrada, sem apagar o histórico: arquivos alterados, comando
 
 ## INT-001 — pacote P0 da beta local
 
-**Origem:** coordenação backend → frontend. **Decisão do mantenedor:** gateway, validação e correção dos 11 testes de cliente aprovados para implementação, sem alterar testes. Frontend será executado em conversa separada. Aprovação do diff final continua pendente.
+**Origem:** coordenação backend → frontend. **Decisão do mantenedor:** gateway, validação e correção dos 11 testes de cliente aprovados para implementação, sem alterar testes. Frontend executado em conversa separada. Diff backend aprovado e publicado; diff de implementação frontend continua aguardando revisão do mantenedor.
 
 ### API-001 — sigilo de POST /api/Clientes
 
-**Responsável:** seção backend. **Estado:** respondido; GREEN confirmado, diff aguardando revisão final.
+**Responsável:** seção backend. **Estado:** validado pelo mantenedor; diff aprovado e publicado em2354b3e, sincronizado com origin/feat/api-key-authentication.
 
 Preservar POST legado público com API key, sem exigir JWT:201/DTO/Location;400/erros de validação;400/mensagem de duplicidade conhecida. Falhas inesperadas retornam400 com `{"mensagem":"Não foi possível cadastrar o cliente."}`; distinguir duplicidade por tipo, nunca pelo texto da exceção. Não alterar GETs, Identity, banco ou contratos de autenticação.
 
@@ -31,7 +31,7 @@ Teste aprovado: `BarberApp.IntegrationTests/Customers/ClienteCreationErrorPrivac
 
 ### WEB-001 — gateway privado e mensagens de validação
 
-**Responsável:** seção frontend. **Estado:** aprovado, aguardando execução nessa seção. Não reescrever os testes aprovados.
+**Responsável:** seção frontend. **Estado:** respondido em 13/12/2026, aguardando revisão do diff pelo mantenedor.
 
 Contrato de configuração:
 
@@ -55,6 +55,26 @@ node --test --test-concurrency=1 tests/beta/web-contract.test.mjs
 Se o checkout não for irmão, configurar `BARBERAPP_WEB_ROOT` com seu caminho. Não copiar/editar uma variante divergente do teste. RED confirmado:9 casos,2 aprovados/7 falhos;401 em vez de200/503/404 e validação genérica.403/mensagem e204 já passam. O teste chama handlers Web Request/Response com upstream fictício; não sobe Next nem comprova bundle, React, cache, navegação ou todas as formas de URL inválida.
 
 Após GREEN: instalar dependências pelo lock, executar `npm run lint`, `npx tsc --noEmit`, `npm run build` e smoke com Next/API reais e dados fictícios. Reportar separadamente os resultados; não declarar beta pronta só pelo contrato. Antes de incluir testes adicionais que mudem escopo, apresentar novo RED para aprovação.
+
+#### Resposta do frontend em 13/12/2026
+
+- O diff cria `src/app/backend/[...path]/route.ts`, retira o rewrite de `next.config.ts` e adiciona as variáveis privadas a `.env.example`. O gateway usa origem fixa, valida os segmentos, injeta a chave no upstream, limita os cabeçalhos encaminhados e desabilita cache. Redirecionamentos e falhas de comunicação resultam em 502. Configuração ausente ou inválida resulta em 503.
+- `src/lib/barberapp-api.ts` preserva `mensagem`, usa `erros` de validação antes de `title` e mantém o status HTTP, inclusive quando o erro não tem JSON válido. 204 continua retornando `null`. `CODEX.md` e `README.md` descrevem a configuração. DTOs e autorização da API foram preservados.
+- `node --test --test-concurrency=1 tests/beta/web-contract.test.mjs` passou com 9/9, sem falhas ou pulos. SHA256 preservado conforme acima.
+- `npm ci` pelo lock concluiu após reinstalação em série. `npm run lint`, `npx tsc --noEmit` e `npm run build` passaram. O build declarou `/backend/[...path]` como rota dinâmica. `git diff --check` passou.
+- Smoke HTTP com Next de produção e API .NET em loopback, migrations em PostgreSQL descartável no WSL e dados fictícios. `GET /` retornou 200. A busca nos chunks JavaScript do navegador não encontrou a chave fictícia nem o nome da variável privada. Catálogo retornou 401 direto sem chave e 200 via gateway, com `no-store` e sem cabeçalho da chave. Namespace externo retornou 404. Cadastro inválido retornou 400 com `erros`. Cadastro fictício foi aceito e o perfil retornou 401 sem Bearer e 200 com Bearer.
+- Riscos e limites. A API precisa responder na origem final, pois um redirect HTTP → HTTPS resulta em 502. O gateway confia no corpo produzido pela API e a autorização de cada operação continua no backend. O corpo de entrada é lido em memória, sem limite explícito nesta camada. O audit do lock atual reportou 19 alertas (1 baixo, 8 moderados, 8 altos, 2 críticos). Atualizar dependências fica fora de WEB-001. Interação no navegador, responsividade e ensaio dos três papéis seguem pendentes.
+- Retorno à seção backend. Reconciliar esta resposta por ID na cópia backend e revisar os resultados e o diff. Um agente executou o trabalho, com duas rodadas verdes do contrato Node e uma reinstalação para recuperar módulos incompletos. Nenhum commit ou push.
+
+#### Conferência da seção backend — INT-002, 13/12/2026
+
+- Resposta WEB-001 acima incorporada da cópia frontend, sem apagar evidências anteriores. Aplicação frontend somente lida nesta conferência; nenhuma implementação/teste alterado. Backend já publicado em2354b3e e documentação inicial frontend em1788c34. A implementação WEB-001 está sem commit.
+- Executado aqui: node --test --test-reporter=tap --test-concurrency=1 tests/beta/web-contract.test.mjs,9 aprovados/0 falhos/0 ignorados. SHA256 aprovado DA1A60E6214B6ACBB725D70D8B893B82B196029BEF10E642786DE4FEAD606025 preservado. git diff --check frontend aprovado. Sem repetir suíte.NET: backend não mudou desde o GREEN481.
+- Revisão de route.ts, next.config.ts e cliente HTTP sem bloqueadores para o contrato P0 aprovado: origem fixa, namespace validado, chave somente no servidor, Bearer preservado, redirects recusados, timeout de15s e respostas sem cache. Lint/tipos/build e smoke real são evidências relatadas pela seção frontend, não reexecutadas nesta conferência.
+- Limite adicional: gateway encaminha somente Content-Type na resposta, além de seu Cache-Control. Descarta Location dos201 da API. Os consumidores atuais do módulo HTTP leem DTOs e não usam Location; preservação desse cabeçalho exige decisão/teste próprio antes de ampliar o contrato do gateway. Não afirmar transparência de todos os headers nem correção desse limite.
+- Permanecem: corpo de entrada sem limite explícito, auditoria de dependências relatada pelo frontend (19 alertas, inclusive2 críticos, não reexecutada aqui), ensaio visual/responsividade/três papéis, banco de demonstração e UI honesta. Beta não declarada pronta para produção/apresentação completa.
+- Próxima ação: mantenedor revisa diff frontend; aprovação desta conferência técnica não substitui sua aprovação. Depois sincronizar esta INT-002 na seção frontend, reconciliando por ID antes de gravar. Novas correções seguem testes → RED → aprovação → implementação. Nenhum commit/push pelo agente.
+- Esforço desta conferência: um agente, uma execução dos9 contratos, revisão direcionada e reconciliação documental. Sem loops de implementação ou custo monetário medido; reduzir uso evitando repetir build/suíte.NET sem alteração correspondente.
 
 ### Limites e próximas entregas
 
