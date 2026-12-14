@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>29 · Cadastro legado e erros seguros</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,sans-serif;line-height:1.7;background:#111c17;color:#f1f1e6}body{max-width:800px;margin:auto;padding:28px 20px}h1,h2{line-height:1.2}h1{font-size:2.5rem;letter-spacing:-.05em}h2{margin-top:36px;color:#c4e5a8}p,li{color:#c7d3ca}code{background:#ffffff13;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}details{border:1px solid #425848;padding:16px;border-radius:12px;margin:14px 0}summary{cursor:pointer;font-weight:700;color:#c4e5a8}.note{border-left:4px solid #f1cd8f;padding:15px 20px;background:#f1cd8f0a}a{color:#c4e5a8}a:focus-visible,summary:focus-visible{outline:3px solid #f1cd8f;outline-offset:5px}@media print{:root{background:white;color:black}p,li{color:black}h2,summary{color:#245528}}
+  </style>
+</head>
+<body>
+  <header><p>BarberApp · Aprendizado ativo · 13/12/2026 · Estudo offline 29</p><h1>Um perfil não é uma conta.</h1><p class="note" id="resultado">RED focado: 11 testes, sete aprovados/quatro falhos, nenhum ignorado. Nenhuma implementação alterada. Tudo usa configuração e diagnósticos fictícios.</p></header>
+  <main>
+    <h2>Por que estudar outra criação de cliente?</h2>
+    <p>Suíte completa no RED: 480 casos, 476 aprovados/quatro falhos, nenhum ignorado. Todos os 469 anteriores passaram. Os11 novos tiveram sete aprovações e quatro falhas, exclusivamente nos diagnósticos de consulta/inclusão que devem ser substituídos pelo texto genérico.</p>
+    <p>O projeto possui um POST legado em <code>/api/Clientes</code>, que cria somente o perfil do domínio, e <code>/api/Auth/registro</code>, que coordena Identity, role e perfil em uma transação. São contratos diferentes. A primeira rota não deve passar a criar senha, usuário ou JWT como efeito colateral de corrigir erros.</p>
+    <p>Hoje o POST legado devolve a mensagem original de qualquer exceção. Vamos especificar uma mensagem genérica para falhas internas, preservando status 400 e o campo mensagem: <code>Não foi possível cadastrar o cliente.</code></p>
+    <details><summary>Exercício: público significa que a rota não exige nenhuma credencial?</summary><p><strong>Não neste projeto.</strong> A rota dispensa JWT, mas continua protegida pela API key global. O teste de sucesso não envia JWT; os testes de chave ausente/inválida devem impedir a criação.</p></details>
+    <h2>Validação, duplicidade e falha interna não são a mesma coisa</h2>
+    <p>Nome obrigatório, email inválido e telefone com letras são recusas de validação com envelope erros. Email já cadastrado é recusa conhecida com envelope mensagem. Uma exceção do repositório é falha interna e não deve publicar diagnóstico técnico.</p>
+    <p>A padronização global para500/ProblemDetails está separada. Neste primeiro passo, preservamos os envelopes existentes e corrigimos a exposição da mensagem interna, sem afirmar que400 é a classificação ideal para erro de servidor.</p>
+    <details><summary>Exercício: por que não transformar todas as recusas em mensagem genérica?</summary><p>Porque isso esconderia os erros de validação que o consumidor já usa e mudaria contratos conhecidos. O objetivo é esconder diagnósticos internos, preservando as recusas previstas.</p></details>
+    <h2>Uma falha técnica pode ter a frase de duplicado</h2>
+    <p>Um teste prepara de verdade um cliente com o mesmo email e exige a mensagem conhecida. Outro injeta uma falha técnica de consulta com essa mesma frase, mas exige a mensagem genérica. Assim, uma implementação futura não poderá decidir que algo é duplicado só comparando textos de exceções.</p>
+    <details><summary>Exercício: duas exceções com a mesma mensagem devem receber a mesma classificação?</summary><p><strong>Não necessariamente.</strong> O fato de negócio e o tipo/resultado explícito determinam o caso. A mensagem serve para comunicar, não para decidir a regra.</p></details>
+    <h2>O contrato de sucesso vai além de201</h2>
+    <p>O teste confere os quatro campos do perfil, os dados persistidos e o header Location. Em seguida consulta essa URL com JWT válido. Também verifica que a criação legada não criou usuário Identity. Um201 sozinho não demonstraria esses compromissos.</p>
+    <details><summary>Exercício: seguir Location sem JWT deve ser obrigatório?</summary><p>Não. O POST e o GET têm permissões diferentes. O POST legado é público com API key; o GET exige JWT. O teste segue a URL com autenticação válida, preservando o contrato de cada rota.</p></details>
+    <h2>GREEN: classificar por tipo, comunicar por mensagem</h2>
+    <p>Após sua aprovação, ClienteService passou a lançar ClienteOperacaoException.EmailJaCadastrado(). O tipo é selado, tem construtor privado e mensagem fixa. No controller, a captura desse tipo preserva a recusa conhecida; a captura geral retorna somente “Não foi possível cadastrar o cliente.”, sem registrar a exceção.</p>
+    <p>Assim, uma exceção técnica com a mesma frase de duplicado continua genérica. Não escolhemos a regra pelo texto. Os11 testes aprovados passaram intactos;481/481 completos, build sem avisos/erros e formatação focada aprovados. Os registros RED desta página são históricos. Corpo, headers, logs capturados e ausência de novo perfil também foram alcançados no GREEN.</p>
+    <details><summary>Exercício: por que a captura tipada vem antes da geral?</summary><p>Porque Exception também captura ClienteOperacaoException. A captura específica precisa preservar a recusa conhecida antes que a geral sanitize falhas inesperadas.</p></details>
+    <h2>Testes observam dependências sem chamar serviços reais</h2>
+    <p>No RED, status 400/JSON/envelope e controle positivo do logger passaram. As quatro falhas ocorreram na mensagem genérica: consulta técnica devolveu a frase de duplicado e inclusão devolveu marcador fictício. O perfil preexistente foi conferido no finally; o loop posterior de sigilo e a ausência de novo perfil precisam ser confirmados no GREEN. O capturador não observa log scopes.</p>
+    <p>O repositório de testes envolve a implementação real e injeta falhas somente no ponto escolhido. Um capturador de logs tem registro de controle positivo para provar que está ativo. Marcadores de diagnóstico são fictícios; não usamos segredos reais para demonstrar sigilo.</p>
+    <p>As verificações de mensagem podem falhar antes da inspeção completa de corpo, headers e logs. O relatório RED deve dizer exatamente o que foi alcançado; depois do GREEN, todas as asserções precisam passar.</p>
+    <details><summary>Exercício: ausência de cliente após falha antes de salvar prova rollback?</summary><p><strong>Não.</strong> Se a gravação nem ocorreu, não houve o que desfazer. Recuperação depois de salvar, transações e concorrência de email exigem testes próprios.</p></details>
+    <h2>Um serviço compartilhado exige olhar os consumidores</h2>
+    <p>ClienteService.CriarAsync também participa do registro com Identity. A correção futura precisa preservar essa reutilização e as mensagens conhecidas. A suíte completa inclui os testes de consistência já aprovados; não vamos enfraquecê-los para acomodar a nova mudança.</p>
+    <p class="note">RED e aprovação atendidos; implementação e GREEN concluídos. Agora revisar diff/riscos. Commit e push continuam com você.</p>
+    <p><a href="../roadmap.html">Voltar ao roadmap visual</a> · Funciona offline.</p>
+  </main>
+</body>
+</html>

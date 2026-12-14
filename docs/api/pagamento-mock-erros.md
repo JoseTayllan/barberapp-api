@@ -1,5 +1,7 @@
 # Sigilo de erros do pagamento simulado — GREEN em revisão
 
+Atualização: diff aprovado e publicado pelo mantenedor em `550cdac`, sincronizado com o remoto. Os gates de revisão final mencionados no registro anterior foram atendidos.
+
 Primeiro recorte da Etapa 3 especificado em 12/12/2026, após publicação de `c8c97d8`. Em 13/12/2026 o mantenedor aprovou a regra e os 14 testes. Correção mínima implementada com o arquivo aprovado intacto; diff final ainda exige revisão humana. Rota existente: `POST /api/Pagamentos/{agendamentoId}`. Gateway, credenciais e diagnósticos da fixture são fictícios; sem conta externa ou cobrança real.
 
 ## Implementação e GREEN — 13/12/2026

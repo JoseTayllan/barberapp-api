@@ -42,9 +42,13 @@ public class ClientesController : ControllerBase
             return CreatedAtAction(nameof(ObterPorId), new { id = cliente.Id },
                 new ClienteResponse(cliente.Id, cliente.Nome, cliente.Email, cliente.Telefone));
         }
-        catch (Exception ex)
+        catch (ClienteOperacaoException ex)
         {
             return BadRequest(new { mensagem = ex.Message });
+        }
+        catch (Exception)
+        {
+            return BadRequest(new { mensagem = "Não foi possível cadastrar o cliente." });
         }
     }
 

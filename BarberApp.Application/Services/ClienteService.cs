@@ -16,7 +16,7 @@ public class ClienteService
     {
         var existente = await _repository.ObterPorEmailAsync(email);
         if (existente is not null)
-            throw new Exception("Já existe um cliente com este e-mail.");
+            throw ClienteOperacaoException.EmailJaCadastrado();
 
         var cliente = new Cliente(nome, email, telefone);
         await _repository.AdicionarAsync(cliente);

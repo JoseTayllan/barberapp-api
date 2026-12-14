@@ -2,14 +2,38 @@
 
 [Abrir o painel visual offline](docs/roadmap.html) — visão por etapas, decisões pendentes, histórico e conteúdo integral. O HTML contém uma fotografia datada deste arquivo; precisa ser atualizado junto dele. Os registros antigos mantêm o contexto de sua época, e não representam automaticamente pendências atuais.
 
-## Sigilo de erros do pagamento simulado — GREEN aguardando revisão do diff, 13/12/2026
+## Prioridade de produto — beta local de agenda, 13/12/2026
+
+Plano operacional e análise completa: [BETA.md](BETA.md). A ordem de entrega passa a priorizar demonstração de jornadas, preservando este backlog e o objetivo de aprendizado. Mantenedor manteve aprovação entre RED e implementação; não há beta pronta. P0 aprovado; correção backend implementada e frontend delegado via INTEGRACAO.md.
+
+1. P0: gateway Next com chave privada fora do navegador, retirada do rewrite direto e apresentação de validação conhecida. TestesNode de contrato:9 casos, 2 aprovados/sete falhos, sem servidorNext real;GET/POST/PUT/PATCH cobertos.
+2. P0: preparação isolada/reproduzível de dados e papéis, migrations e jornadaAdmin→Barbeiro→Cliente→confirmar→cancelar. Novo testeHTTP/PostgreSQL passou1/1; não fabricar RED de funcionalidade existente.
+3. P1: preço combinado na UI, indicadores honestos e pagamento fora do roteiro/simulado identificado. O frontend hoje usa preço atual e inventa Pendente quando a API não devolve status; não apresentar isso como financeiro confiável.
+4. Ensaio real: dependências do frontend ausentes; npmci, lint, tipos, build e navegação desktop/mobile ainda precisam ser executados depois do gate. Não prometer beta navegável por haver testes de contrato.
+
+Suíte.NET atual481/481 aprovados (22 unitários +459 integração), zero falhas/ignorados;11 testes de cliente intactos e GREEN após aprovação. Build sem avisos/erros. Contratos frontend continuam9 casos,2 aprovados/7 RED: implementação aprovada, delegada à outra seção via INTEGRACAO.md. Diff final backend em revisão. Não abrir nova varredura de controllers antes da jornada.
+
+Adiar gateway real/reembolso,CRUD amplo, relatórios completos, migração global de erros, refresh/recuperação/email e deploy público. Beta somente local supervisionada/dados fictícios; segurança de produção permanece gate separado. Estudo 30 acompanha o replanejamento.
+
+## Sigilo de erros na criação legada de cliente — GREEN local em revisão, 13/12/2026
+
+- Próximo recorte da Etapa 3 após 550cdac: POST /api/Clientes publica mensagem original de exceção. Proposta:400/envelope mensagem preservados, com texto genérico `Não foi possível cadastrar o cliente.` para falhas inesperadas. Email já cadastrado mantém a mensagem conhecida, distinguida por tipo/resultado e não por comparação de texto.
+- Somente testes/documentação; confirmar RED e parar para revisão humana antes de implementar. O POST legado continua público com API key e cria perfil sem Identity/JWT; não confundir com /api/Auth/registro. Sucesso201/DTO/Location, validação 400/erros e barreiras da API key devem permanecer.
+- Sigilo em corpo/headers/logs nos cenários Testing/Development, com capturador e controle positivo. Sem alteração dos GETs, autorização, normalização/email, transações globais ou concorrência.500/ProblemDetails segue migração separada.
+- Contrato `docs/api/clientes-criacao-erros.md` e estudo 29 acompanham o recorte.
+- RED focado: 11 executados, sete aprovados/quatro falhos, nenhum ignorado. Quatro cenários de consulta/inclusão emTesting/Development devolvem mensagem original em vez da genérica. Controle positivo/logger,400/JSON/envelope passaram; loop posterior de sigilo/ausência de novo perfil ainda não alcançado. Revisor sem bloqueadores. Parar para aprovação dos testes antes da implementação.
+- Completo WSL/PostgreSQL isolado: 480 casos, 476 aprovados/quatro falhos, zero ignorados; todos os 469 anteriores passaram. Arquivo final preservado; nenhuma implementação ou teste anterior alterado.
+
+Atualização após aprovação do pacote P0: ClienteOperacaoException selada/fábrica fixa distingue duplicidade; controller sanitiza demais falhas.11 testes intactos passaram, inclusive as verificações de corpo/headers/logs antes não alcançadas.481 completos aprovados, build sem avisos/erros. Os registros RED acima preservam a evidência histórica; implementação concluída localmente, diff final pendente. Sem alteração de banco ou frontend.
+
+## Sigilo de erros do pagamento simulado — publicado em 550cdac, 13/12/2026
 
 - Primeiro recorte da Etapa 3 após c8c97d8: falhas inesperadas não devem divulgar exception.Message no corpo ou nos logs. Recusas esperadas, autenticação, propriedade, sucesso e recusa simulada mantêm os contratos atuais.
-- Compatibilidade: manter400 e envelope JSON com mensagem genérica para falhas internas neste primeiro passo. O status legado continua inadequado para falhas internas e permanece dívida explícita; classificação 500/ProblemDetails e versionamento serão recorte separado, sem encerrar a Etapa 3.
+- Compatibilidade: manter 400 e envelope JSON com mensagem genérica para falhas internas neste primeiro passo. O status legado continua inadequado para falhas internas e permanece dívida explícita; classificação 500/ProblemDetails e versionamento serão recorte separado, sem encerrar a Etapa 3.
 - [x] Mantenedor aprovou regra e 14 testes em 13/12 após RED focado 14, seis aprovados/oito falhos; completo 469, 461 aprovados/oito falhos, nenhum ignorado.
 - [x] Implementação mínima: tipo com construtor privado e três mensagens conhecidas fixas, service usa esse tipo e controller sanitiza demais falhas. Mensagem aprovada: `Não foi possível processar o pagamento.`. Sem classificação por texto, retry, nova atomicidade/rollback, middleware global ou logs de exceção.
 - [x] Testes aprovados preservados; GREEN WSL/PostgreSQL isolado14 focados e 469 completos aprovados (22 unitários + 447 integração), zero falhas/ignorados. Build sem avisos/erros, formatação focada aprovada e revisor sem bloqueadores. Loop de corpo/headers/logs antes não alcançado passou no GREEN.
-- [ ] Revisar diff e riscos; commit/push somente pelo mantenedor. Não encerrar classificação 500/ProblemDetails, atomicidade ou sigilo de outras rotas/logs de produção. Contrato `docs/api/pagamento-mock-erros.md` e estudo 28 atualizados.
+- [x] Diff aprovado e commit/push realizados pelo mantenedor em `550cdac`, sincronizado com o remoto. Não encerrar classificação500/ProblemDetails, atomicidade ou sigilo de outras rotas/logs de produção. Contrato `docs/api/pagamento-mock-erros.md` e estudo 28 atualizados.
 
 ## Autorização do pagamento simulado — publicada em c8c97d8, 12/12/2026
 
@@ -221,7 +245,7 @@ Cada bug confirmado possui teste de regressão; correções passam sem alterar c
 
 ## Etapa 3 — padronizar o tratamento de erros
 
-**Estado:** `[~] Sigilo do pagamento mock em GREEN aguardando revisão do diff; contratos globais, classificação 500/ProblemDetails e demais rotas pendentes`
+**Estado:** `[~] Sigilo do pagamento mock publicado em 550cdac; sigilo do POST/Clientes em preparação; contratos globais/classificação500/ProblemDetails pendentes`
 
 **Objetivo:** substituir `try/catch` repetido e exceptions genéricas por um contrato previsível.
 
@@ -239,7 +263,7 @@ Controllers não repetem tratamento genérico; erros esperados têm status e cor
 
 ## Etapa 4 — completar os casos de uso exigidos pelo frontend
 
-**Estado:** `[ ] Não iniciado`
+**Estado:** `[~] Beta local priorizada; auditoria/testes de jornada iniciados, implementação aguardando aprovação do RED`
 
 **Objetivo:** implementar somente endpoints necessários às telas e jornadas reais.
 

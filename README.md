@@ -2,13 +2,17 @@
 
 > API REST para sistema de agendamento de barbearia — construída com .NET 10, arquitetura em camadas, API key global e autenticação JWT.
 
+**Foco atual: beta local demonstrável de agenda.** [Plano, diagnóstico, roteiro e limites](BETA.md). A jornada completa do backend passou em testeHTTP/PostgreSQL; gateway/validação estão aprovados e delegados à seção frontend, ainda em RED. Coordenação manual em [INTEGRACAO.md](INTEGRACAO.md). A beta navegável ainda não foi entregue nem ensaiada; preservamos aprovação entre RED e implementação.
+
 [Roadmap visual offline](docs/roadmap.html): etapas, entregas, decisões pendentes e fonte integral em uma página para computador ou celular. Fotografia atualizada junto de [ROADMAP.md](ROADMAP.md).
 
 Leitura da agenda publicada em `cec172e`, após aprovação do diff: 29 focados e 442 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/agendamentos-leitura-autorizacao.md) e [estudo26](docs/estudos/26-leitura-da-agenda-e-autorizacao.html).
 
 Autorização do pagamento simulado publicada em `c8c97d8`, após aprovação do diff: 13 focados e 455 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/pagamento-mock-autorizacao.md) e [estudo 27](docs/estudos/27-pagamento-mock-e-permissoes.html).
 
-Primeiro recorte da Etapa 3: [sigilo de erros inesperados no pagamento simulado](docs/api/pagamento-mock-erros.md). Após aprovação da regra e dos 14 testes, recusas conhecidas usam tipo próprio/mensagens fixas e falhas inesperadas recebem mensagem genérica, mantendo 400/envelope legado. GREEN:14 focados e 469 completos aprovados, zero falhas/ignorados, testes intactos; build sem avisos/erros e formatação focada aprovada. Diff final em revisão;500/ProblemDetails exige migração separada. [Estudo28](docs/estudos/28-erros-inesperados-e-compatibilidade.html). Sem conta real. Lint global legado continua aberto.
+Sigilo do pagamento simulado publicado em `550cdac`, após aprovação do diff:14 focados e469 completos aprovados, zero falhas/ignorados; build e formatação focada aprovados. [Contrato](docs/api/pagamento-mock-erros.md) e [estudo 28](docs/estudos/28-erros-inesperados-e-compatibilidade.html).
+
+Correção local do [sigilo na criação legada de cliente](docs/api/clientes-criacao-erros.md) implementada após aprovação dos 11 testes, preservados. Exceção tipada para duplicidade; mensagem fixa para falhas técnicas, mantendo400/envelope e POST legado. GREEN:11 focados e481 completos, zero falhas/ignorados; build sem avisos/erros. [Estudo29](docs/estudos/29-cadastro-legado-e-erros.html). Diff final em revisão;500/ProblemDetails e lint global legado continuam separados.
 
 ---
 

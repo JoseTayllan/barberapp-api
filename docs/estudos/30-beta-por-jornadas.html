@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>30 · Uma beta por jornadas</title>
+  <style>:root{color-scheme:dark light;font-family:system-ui,sans-serif;line-height:1.7;background:#111c17;color:#f1f1e6}body{max-width:800px;margin:auto;padding:28px 20px}h1,h2{line-height:1.2}h1{font-size:2.5rem;letter-spacing:-.05em}h2{margin-top:36px;color:#c4e5a8}p,li{color:#c7d3ca}code{background:#ffffff13;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}details{border:1px solid #425848;padding:16px;border-radius:12px;margin:14px 0}summary{cursor:pointer;font-weight:700;color:#c4e5a8}.note{border-left:4px solid #f1cd8f;padding:15px 20px;background:#f1cd8f0a}a{color:#c4e5a8}@media print{:root{background:white;color:black}p,li{color:black}h2,summary{color:#245528}}</style>
+</head>
+<body>
+  <header><p>BarberApp · Aprendizado ativo · 13/12/2026 · Estudo 30</p><h1>Da lista de bugs à jornada.</h1><p class="note">Replanejamento para beta local. Você manteve aprovação entre RED e implementação; esta etapa entrega análise, testes e plano. A beta navegável ainda precisa de implementação e ensaio.</p></header>
+  <main>
+    <h2>Qual resultado vale mostrar?</h2>
+    <p>O dono prepara os serviços e a equipe. O barbeiro organiza seu expediente. O cliente encontra horário, reserva e acompanha. A confirmação aparece na agenda do profissional, e o cancelamento libera o horário. Esse percurso demonstra o valor central da barbearia organizada.</p>
+    <p>A API já executou esse percurso em um novo teste HTTP com PostgreSQL isolado. Por isso não precisamos construir todos os CRUDs para começar a mostrar o produto. Precisamos conectar as telas existentes e preparar uma apresentação reproduzível.</p>
+    <details><summary>Exercício: o teste da jornada precisa falhar de propósito?</summary><p><strong>Não.</strong> Ele caracteriza funcionalidades que já existem. Passar de primeira é evidência útil. O RED deve acontecer nos comportamentos novos ou defeitos reais que precisamos corrigir.</p></details>
+    <h2>Por que a API funciona e a tela pode falhar?</h2>
+    <p>O backend exige API key. O frontend atual apenas encaminha a requisição por rewrite e não fornece essa chave no servidor. Assim, até catálogo e login podem parar na primeira barreira.</p>
+    <p>O gateway proposto fica no servidor Next: chave em variável privada, origem da API controlada e JWT preservado. O navegador usa a rota da própria aplicação. A chave não deve virar NEXT_PUBLIC ou ir para localStorage.</p>
+    <details><summary>Exercício: retirar API key resolveria o bloqueio da demo com qualidade?</summary><p>Isso enfraqueceria uma proteção já adotada. O ajuste correto é fechar a integração mantendo os controles existentes. Acelerar envolve escolher escopo, sem desligar segurança.</p></details>
+    <h2>O que os testes novos realmente medem?</h2>
+    <p>Backend: uma jornada HTTP com contas/dados fictícios passou. Frontend: nove contratos executados por Node, com upstream fictício; dois passaram e sete falharam. Eles observam GET/POST/PUT/PATCH, configuração privada e o tratamento de erros conhecidos do cliente HTTP.</p>
+    <p>O adaptador lê a configuração de rewrite, mas não inicia Next/React. Quando existir o handler, ele será chamado diretamente e o teste exigirá retirar rewrites alternativos. Depois, ainda será obrigatório instalar pelo lock, fazer build/lint/tipos e testar o servidor Next real no navegador.</p>
+    <details><summary>Exercício: nove testes Node verdes significariam uma beta apresentada?</summary><p><strong>Não.</strong> Eles provam o contrato exercitado. Montagem de rotas, bundle, interação, responsividade e jornada integrada no navegador precisam de validação própria.</p></details>
+    <h2>O que podemos adiar com honestidade?</h2>
+    <p>Pagamento real, reembolso, dashboards completos, novos CRUDs e deploy público podem ficar fora da beta supervisionada de agenda. O fluxo de pagamento atual é mock e a UI perde seu status após recarregar; ele ficará fora do roteiro principal até ser apresentado corretamente.</p>
+    <p>Também precisamos mostrar o preço combinado e não chamar soma de reservas de receita recebida. Informação honesta ajuda o cliente a entender o produto sem criar promessa errada.</p>
+    <details><summary>Exercício: esconder limitações deixa a apresentação mais convincente?</summary><p>Deixa a promessa menos confiável. Um roteiro claro, dados fictícios e limites explícitos permitem demonstrar valor real sem fingir prontidão de produção.</p></details>
+    <h2>Como aprender sem travar a entrega?</h2>
+    <p>Agrupamos testes e explicações por capacidade: integração, jornada e apresentação. Mantemos sua revisão antes do código de produção e um diff final. Os materiais continuam organizados por assunto, e você pode estudar a decisão que desbloqueia a jornada.</p>
+    <p>O pacote P0 foi aprovado. Backend corrigido:11 testes intactos passaram e a suíte.NET tem481 aprovações. Gateway/validação ficam com a conversa frontend, ainda com7 RED em9 contratos. INTEGRACAO.md nas duas raízes registra pedidos e respostas; as cópias e conversas não se sincronizam sozinhas. Você encaminha o pedido à outra seção e revisa os diffs.</p>
+    <p class="note">Plano completo, critérios de aceitação, roteiro e preparação estão em BETA.md. Aprovar os testes permite iniciar a implementação; não autoriza commit/push, cobrança real ou deploy público.</p>
+    <p><a href="../../BETA.md">Plano da beta</a> · <a href="../roadmap.html">Roadmap visual</a> · Conteúdo offline.</p>
+  </main>
+</body>
+</html>

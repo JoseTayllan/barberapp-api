@@ -26,7 +26,21 @@ O ciclo padrão é:
 
 Mesmo quando múltiplos agentes forem solicitados, eles atuam como professores, revisores e operadores das verificações. A coordenação multiagente não remove nenhum ponto de participação ou aprovação humana.
 
+## Coordenação com o frontend
+
+Leia [INTEGRACAO.md](INTEGRACAO.md) antes de alterar contratos ou iniciar uma jornada compartilhada. Existe uma cópia na raiz de cada projeto; não há sincronização automática entre arquivos/conversas. Use IDs, estados, evidências e revisão compartilhada; reconcilie as duas cópias sem apagar pedidos recentes. O mantenedor encaminha o pedido à outra seção. Não editar código frontend nesta conversa: WEB-001 (gateway/validação) está aprovado e delegado à seção frontend; API-001 fica aqui. Respeitar permissões de escrita, testes congelados, revisão final e commit/push manuais. Nenhum segredo ou dado real no documento. Preservar integralmente o propósito de aprendizado e a aprovação entre RED e implementação.
+
 ## Gates permanentes: qualidade, segurança e custo
+
+### Foco de entrega — beta local, 13/12/2026
+
+Mantenedor pediu acelerar para um produto demonstrável. Priorizar jornadas completas com API/Next reais e dados fictícios, conforme `BETA.md`, em vez de percorrer controllers indefinidamente. Não completar recursos secundários sem impacto na demonstração. Preservar o prompt de estudo e os objetivos originais; documentar concessões e limites.
+
+Perguntado sobre autonomia, o mantenedor escolheu manter sua aprovação entre RED e implementação. Essa escolha permanece vigente na beta: agrupar testes por capacidade/jornada, apresentar RED e parar antes do GREEN. Nenhuma autorização genérica de aceleração presume remoção desse gate, commit/push, deploy público ou cobrança real. Revisão final do diff e riscos continua obrigatória.
+
+Primeiro pacote de testes em `tests/beta/web-contract.test.mjs` (Node 24 nativo, sem dependências externas) e `BarberApp.IntegrationTests/Beta/BetaAgendaJourneyTests.cs` (PostgreSQL isolado). O adaptador de rewrite é teste de contrato com upstream fictício, não servidor Next/renderização/bundle. Depois da implementação aprovada, instalar pelo lock, executar lint/tipos/build e smoke real antes de chamar a beta de pronta. Código de aplicação frontend foi somente lido; CODEX/INTEGRACAO atualizados com permissão específica. Alterações futuras lá exigem respeitar seu CODEX e permissões de escrita.
+
+Pagamento fora do roteiro principal até status persistido/aviso de simulação serem honestos. Não inventar Pendente quando API não informa pagamento nem receita recebida por somar reservas. Não expor API key em NEXT_PUBLIC/navegador; gateway servidor mantém JWT/autorização da API. Os 11 testes de cliente foram aprovados com o pacote P0 e preservados na correção; frontend seguirá em conversa própria.
 
 ### Roadmap visual offline
 
@@ -50,7 +64,19 @@ A disponibilidade deve satisfazer `0 <= início < fim <= 24h` e usar um dia defi
 
 ### Qualidade
 
+#### Sigilo da criação legada de cliente — implementação aprovada, 13/12/2026
+
+Próximo recorte após 550cdac: POST/api/Clientes legado deve sanitizar falhas inesperadas preservando400/envelope mensagem e duplicidade conhecida. Mensagem proposta `Não foi possível cadastrar o cliente.`. Distinguir por tipo/resultado, nunca por Exception.Message; consulta técnica com frase de duplicado deve continuar genérica. Contrato `docs/api/clientes-criacao-erros.md`, estudo 29 e painel visual acompanham a especificação. Implementação somente após RED e aprovação humana, ambos atendidos neste recorte.
+
+O POST continua público com API key, cria somente domínio e não se transforma em Auth/registro. Preservar201/DTO/Location, validação 400/erros e barreiras da API key. ClienteService.CriarAsync é compartilhado com registro Identity já transacional: preservar mensagens/fluxos e os testes anteriores. Não modificar métodos de atualização ou autorização dos GETs como efeito colateral. Fixture InMemory/decorador antes do save e logs com controle positivo não provam rollback, SQL, unicidade concorrente ou logs de produção.500/ProblemDetails permanece migração separada.
+
+RED focado: 11, sete aprovados/quatro falhos, zero ignorados. Falhas na igualdade da mensagem genérica apóscontrole positivo do logger e400/JSON/envelope passarem. Loop posterior de sigilo/ausência de novo perfil ainda não alcançado nos quatro RED; não afirmar prova completa antes do GREEN. Snapshot do seed preexistente no finally passou. Captura de logs não inclui scopes. Teste final SHA256 `EFAA1A66C9388F3F6ADB4EE5163305B93EA1EBE8D206971B2DA7AEA1BCDC5337`; revisor independente sem bloqueadores. Aprovação humana antes de implementar.
+
+Completo WSL/PostgreSQL isolado: 480,476 aprovados/quatro falhos, nenhum ignorado. Todos os 469 anteriores passaram, inclusive registro/perfil. Apenas novo arquivo falha. Não afirmar sigilo em outras rotas ou conclusão da Etapa 3; esse RED é histórico; aprovação do pacote P0 foi recebida. GREEN atual:11/11 focados e481/481 completos (22 unitários +459 integração), zero falhas/ignorados. Build sem avisos/erros e formatação focada aprovados. ClienteOperacaoException selada/fábrica fixa e controller com captura tipada/genérica implementados; hash dos testes preservado. Verificações posteriores de corpo/headers/logs também passaram. Diff final pendente.
+
 #### Sigilo de erros do pagamento — GREEN em revisão, 13/12/2026
+
+Atualização: mantenedor aprovou o diff e publicou `550cdac`, sincronizado com o remoto. O gate de revisão abaixo foi atendido; somente caches locais permanecem fora do commit.
 
 Após c8c97d8, iniciado primeiro recorte da Etapa 3. Em 13/12, mantenedor aprovou a regra e os 14 testes. Implementação usa PagamentoOperacaoException selada, construtor privado e três fábricas de mensagens fixas para recusas conhecidas. PagamentoService lança esse tipo; o controller preserva essas mensagens e responde apenas `Não foi possível processar o pagamento.` na captura geral. Não classificar por exception.Message nem aceitar mensagem arbitrária no novo tipo.
 
