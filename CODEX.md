@@ -28,6 +28,8 @@ Mesmo quando múltiplos agentes forem solicitados, eles atuam como professores, 
 
 ## Coordenação com o frontend
 
+Para iniciar o frontend local, use `scripts/Start-BarberAppWeb.ps1` na raiz do frontend. O script lê `ApiKey:Value` do User Secrets do usuário atual e passa a chave por variável de ambiente ao Next. O modo explícito `-CopyApiKey` copia para a área de transferência para testes manuais. Veja o procedimento em [BETA.md](BETA.md).
+
 Leia [INTEGRACAO.md](INTEGRACAO.md) antes de alterar contratos ou iniciar uma jornada compartilhada. Existe uma cópia na raiz de cada projeto; não há sincronização automática entre arquivos/conversas. Use IDs, estados, evidências e revisão compartilhada; reconcilie as duas cópias sem apagar pedidos recentes. O mantenedor encaminha o pedido à outra seção. Não editar código frontend nesta conversa: WEB-001 (gateway/validação) está aprovado e delegado à seção frontend; API-001 fica aqui. Respeitar permissões de escrita, testes congelados, revisão final e commit/push manuais. Nenhum segredo ou dado real no documento. Preservar integralmente o propósito de aprendizado e a aprovação entre RED e implementação.
 
 ## Gates permanentes: qualidade, segurança e custo

@@ -1,6 +1,6 @@
 # Integração BarberApp — backend ↔ frontend
 
-Revisão **INT-002 / 13/12/2026**. Cópia backend reconciliada com a resposta WEB-001 do frontend e acrescida da conferência local. A cópia frontend ainda precisa receber INT-002; não há sincronização automática entre arquivos ou conversas.
+Revisão **INT-003 / 16/12/2026**. Cópia backend incorpora a pendência local do frontend e sua resposta. O aceite local e a confirmação do mantenedor estão registrados nas duas cópias.
 
 ## Como as duas seções trabalham
 
@@ -75,6 +75,26 @@ Após GREEN: instalar dependências pelo lock, executar `npm run lint`, `npx tsc
 - Permanecem: corpo de entrada sem limite explícito, auditoria de dependências relatada pelo frontend (19 alertas, inclusive2 críticos, não reexecutada aqui), ensaio visual/responsividade/três papéis, banco de demonstração e UI honesta. Beta não declarada pronta para produção/apresentação completa.
 - Próxima ação: mantenedor revisa diff frontend; aprovação desta conferência técnica não substitui sua aprovação. Depois sincronizar esta INT-002 na seção frontend, reconciliando por ID antes de gravar. Novas correções seguem testes → RED → aprovação → implementação. Nenhum commit/push pelo agente.
 - Esforço desta conferência: um agente, uma execução dos9 contratos, revisão direcionada e reconciliação documental. Sem loops de implementação ou custo monetário medido; reduzir uso evitando repetir build/suíte.NET sem alteração correspondente.
+
+#### Pendência local — INT-003, 16/12/2026
+
+**Frontend → backend.** Validação local bloqueada. O mantenedor obteve HTTP 403 em `GET /backend/api/Servicos` com o Next ativo. O teste direto em `GET http://127.0.0.1:5087/api/Servicos`, usando a chave carregada pela configuração do Next, também retornou 403. `ApiKey__Value` foi reportada como ausente no terminal conferido. Isso não identifica por si só a fonte usada pelo processo da API. O smoke isolado anterior permanece válido para o ambiente em que foi executado.
+
+**Pedido à seção backend.** Identificar a instância que atende na porta 5087 e o ambiente/perfil usado para iniciá-la. Verificar qual fonte efetivamente fornece `ApiKey:Value` ao processo e se a chave local já foi gerada, provisionada e está disponível para esse perfil ou usuário. Se vier de User Secrets ou de outra fonte privada, orientar o mantenedor a alinhar `BARBERAPP_API_KEY` no Next. Registrar apenas a fonte, presença e resultados HTTP, sem listar, copiar ou publicar o valor e sem gerar ou rotacionar chaves por conta própria.
+
+**Aceite.** Após alinhar a configuração, confirmar HTTP 200 no catálogo direto com a chave do Next e pelo gateway. Depois, retomar o login. O texto de agendamento exibido no login é um problema separado no frontend, que usa a mesma mensagem para qualquer 403. A investigação de configuração não altera esse tratamento nem os testes aprovados.
+
+**Resposta do backend em 16/12/2026.** Nenhum processo escutava na porta 5087 durante a conferência. As tentativas diretas em IPv4 e IPv6 receberam conexão recusada, sem resposta HTTP (`000` no curl). O 403 relatado pelo frontend fica como evidência anterior. Ambos os perfis `http` e `https` configuram `Development` e incluem a porta 5087. O perfil e a fonte efetiva da instância anterior não puderam ser confirmados.
+
+**Fonte e presença local.** `ApiKey:Value` está presente no User Secrets do projeto API para o usuário Windows desta sessão. `ApiKey__Value` está ausente nos escopos de processo conferido, usuário e máquina. O User Secrets é a fonte esperada ao iniciar como esse usuário com o perfil `http` em Development, se não houver sobrescrita.
+
+**Aceite confirmado em 16/12/2026.** Após o mantenedor iniciar a API e o Next com a mesma chave:
+
+- API direta: `GET http://127.0.0.1:5087/api/Servicos` retornou **HTTP 200**. Fonte da chave do teste: User Secrets da API, presente e lida em memória.
+- Gateway: `GET http://127.0.0.1:3000/backend/api/Servicos` retornou **HTTP 200**. A chamada ao Next foi feita sem cabeçalho de API key.
+- A cópia frontend pode incorporar este aceite por ID. A validação do login segue em aberto.
+
+**Confirmação do mantenedor.** A chave usada era a que já estava salva e os dois projetos estão rodando como esperado. O script está na raiz do frontend em `scripts/Start-BarberAppWeb.ps1`, com modo automático para iniciar o Next e `-CopyApiKey` para o teste manual. O backend é iniciado separadamente na sua própria pasta. O resultado HTTP 200 direto e pelo gateway fica registrado acima.
 
 ### Limites e próximas entregas
 

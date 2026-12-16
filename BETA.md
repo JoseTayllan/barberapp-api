@@ -59,6 +59,39 @@ Os11 testes de criação legada de cliente foram aprovados com P0 e passaram sem
 
 ## Como iniciar e demonstrar — procedimento alvo
 
+### Atalho local de desenvolvimento no Windows
+
+Inicie cada projeto na sua própria pasta, em terminais separados e com o mesmo usuário Windows.
+
+```powershell
+# Terminal 1, na raiz de barberapp-api
+dotnet run --project .\BarberApp.API\BarberApp.API.csproj
+
+# Terminal 2, na raiz de barberapp-web
+.\scripts\Start-BarberAppWeb.ps1
+```
+
+O `dotnet run` sem `--launch-profile` usa o perfil padrão de `launchSettings.json`, atualmente `http`. O script espera a API em `http://127.0.0.1:5087` e usa o checkout irmão `..\barberapp-api` para localizar o projeto da API. Se ele estiver em outra pasta, passe o caminho do .csproj com `-ApiProject`.
+
+Para copiar a chave ao Swagger, execute `.\scripts\Start-BarberAppWeb.ps1 -CopyApiKey` na raiz do frontend. O valor vai para a área de transferência. Depois de colar, use `Set-Clipboard -Value ' '` para substituir o conteúdo por um espaço, inclusive no Windows PowerShell.
+
+Para testar a configuração manual do Next, rode este bloco na pasta `barberapp-web`. Ele interrompe o fluxo se a cópia falhar.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    .\scripts\Start-BarberAppWeb.ps1 -CopyApiKey
+    $env:BARBERAPP_API_KEY = Get-Clipboard -Raw
+    Set-Clipboard -Value ' '
+    if ([string]::IsNullOrWhiteSpace($env:BARBERAPP_API_KEY)) {
+        throw 'A chave não foi carregada.'
+    }
+    $env:BARBERAPP_API_BASE_URL = 'http://127.0.0.1:5087'
+    $env:NEXT_PUBLIC_API_BASE_URL = '/backend'
+    npm run dev
+}
+```
+
 **Ainda depende de GREEN e ensaio, não foi executado como produto nesta etapa.** Não há beta navegável pronta para apresentar neste pacote de testes.
 
 1. Criar um banco exclusivo, por exemplo barberapp_beta_demo, com credenciais privadas e migrations do repositório. Planejar reset somente desse banco e mediante autorização; preservar o banco barberapp. Não reutilizar dados de clientes reais.
